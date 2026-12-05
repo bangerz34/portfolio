@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SG. Portfolio CMS — Saurab Gautam</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#ffffff",
+            "surface-dim": "#dcd9dc",
+            "inverse-primary": "#abc7ff",
+            "surface-bright": "#fcf8fb",
+            "tertiary-fixed-dim": "#ffb693",
+            "tertiary": "#9b3f00",
+            "background": "#fcf8fb",
+            "on-surface-variant": "#414753",
+            "on-secondary-container": "#626267",
+            "error": "#ba1a1a",
+            "on-secondary-fixed-variant": "#46464b",
+            "on-background": "#1b1b1d",
+            "primary-container": "#0071e3",
+            "tertiary-container": "#c25100",
+            "on-secondary-fixed": "#1a1b1f",
+            "on-tertiary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-surface": "#1b1b1d",
+            "primary": "#0059b5",
+            "surface-container-low": "#f6f3f5",
+            "primary-fixed": "#d7e2ff",
+            "secondary-fixed": "#e3e2e7",
+            "on-tertiary-container": "#fffaf9",
+            "secondary-container": "#e0dfe4",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#001b3f",
+            "inverse-surface": "#303032",
+            "on-error-container": "#93000a",
+            "surface-container": "#f0edef",
+            "outline": "#717785",
+            "on-tertiary-fixed-variant": "#7a3000",
+            "surface-container-lowest": "#ffffff",
+            "outline-variant": "#c1c6d6",
+            "on-primary-fixed-variant": "#00458f",
+            "surface-tint": "#005cbb",
+            "secondary-fixed-dim": "#c7c6cb",
+            "surface-variant": "#e4e2e4",
+            "on-primary-container": "#fcfbff",
+            "surface": "#fcf8fb",
+            "tertiary-fixed": "#ffdbcb",
+            "surface-container-highest": "#e4e2e4",
+            "primary-fixed-dim": "#abc7ff",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed": "#341000",
+            "inverse-on-surface": "#f3f0f2",
+            "surface-container-high": "#eae7ea",
+            "secondary": "#5e5e63"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "margin-mobile": "1.25rem",
+            "space-2xl": "4rem",
+            "space-3xl": "6rem",
+            "space-lg": "1.5rem",
+            "gutter-mobile": "1rem",
+            "space-xl": "2.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "margin": "3rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Geist"],
+            "body-md": ["Geist"],
+            "display": ["Geist"],
+            "body-lg": ["Geist"],
+            "headline-md": ["Geist"],
+            "label-md": ["Geist"],
+            "display-mobile": ["Geist"],
+            "label-sm": ["Geist"],
+            "stat-metric-mobile": ["Geist"],
+            "headline-sm": ["Geist"],
+            "headline-lg-mobile": ["Geist"],
+            "stat-metric": ["Geist"]
+          },
+          "fontSize": {
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.025em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "display": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.03em", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "letterSpacing": "-0.005em", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "500" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "display-mobile": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "500" }],
+            "stat-metric-mobile": ["36px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "stat-metric": ["48px", { "lineHeight": "52px", "letterSpacing": "-0.03em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .cms-input:focus {
+      outline: none;
+      border-color: #0071e3;
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-40 docked full-width bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-md border-b border-outline-variant dark:border-on-surface-variant flat no shadows">
+<div class="flex justify-between items-center w-full px-8 max-w-7xl mx-auto h-16">
+<!-- Left: Brand & Status -->
+<div class="flex items-center gap-4">
+<a class="font-headline-md text-headline-md font-semibold text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">SG.</a>
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm border border-outline-variant">Portfolio CMS</span>
+<div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+<span class="material-symbols-outlined text-[15px] text-primary" data-icon="cloud_done">cloud_done</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Supabase Connected</span>
+</div>
+</div>
+<!-- Right: Actions -->
+<div class="flex items-center gap-3">
+<button class="hidden sm:inline-flex items-center justify-center h-10 px-5 rounded-lg bg-surface-container-lowest text-on-surface border border-outline-variant font-label-md text-label-md hover:bg-surface-container active:scale-95 transition-all duration-150" onclick="showToast('Opening live portfolio preview in new tab...')" type="button">
+          Preview Live Site
+        </button>
+<button class="inline-flex items-center justify-center h-10 px-5 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md hover:bg-primary active:scale-95 transition-all duration-150" onclick="publishChanges()" type="button">
+          Publish Changes
+        </button>
+</div>
+</div>
+</header>
+<!-- Main Shell -->
+<div class="flex flex-1 max-w-7xl w-full mx-auto">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col w-64 shrink-0 bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant dark:border-on-surface-variant px-4 py-6 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+<!-- Profile Header -->
+<div class="flex items-center gap-3 px-2 pb-6 mb-4 border-b border-outline-variant">
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant shrink-0" data-alt="A clean, minimalist studio portrait of Saurab Gautam, a South Asian male marketing executive in his late twenties wearing a tailored dark charcoal blazer over a crisp white crew-neck tee. Soft, diffused natural key light illuminates his face against a neutral light gray studio background, projecting quiet luxury, confidence, and technological rigor." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDcrxXkUvBmF3yTwRPO8fgJ8bEL7C1QPtIeUPiukEoyBfSnQtZDz7GQ9y3Igr5ofBsTeMapwnCXNOc97hiJMrQD4hgDPfypUoMy5QE2xFuE_q1VQUHaOcNNaYMYspuhPMEHijCe5-H9tubfbMFzwZ0fEyaA6HNFr2vkBN63in7lypo_oFfn1bxa377CIqEGVMYw4KpF09qYvtqRZP6ub5x2wdliwu6acBifGaWYws8I"/>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm font-semibold text-on-surface dark:text-inverse-on-surface truncate">Saurab Gautam</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">Supabase Connected</p>
+</div>
+</div>
+<!-- Primary Workspace Tabs -->
+<nav aria-label="Workspace Navigation" class="space-y-1.5">
+<button class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-primary dark:text-inverse-primary font-semibold font-label-md text-label-md active:scale-95 transition-all duration-150" id="tab-home" onclick="switchWorkspace('home')" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="home">home</span>
+<span>Home Page Content</span>
+</button>
+<!-- Sub-links for Home Page Content -->
+<div class="pl-9 pr-2 py-1 space-y-1" id="subnav-home">
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-hero">Hero &amp; Portrait</a>
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-metrics">Impact Metrics</a>
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-clients">Client Logos</a>
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-expertise">Core Expertise</a>
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-about">About &amp; Education</a>
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-tech">Tech Stack</a>
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-testimonials">Testimonials</a>
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-seo">Contact &amp; SEO</a>
+</div>
+<button class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container dark:hover:bg-inverse-surface font-label-md text-label-md active:scale-95 transition-all duration-150" id="tab-work" onclick="switchWorkspace('work')" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="work">work</span>
+<span>Work &amp; Case Studies</span>
+</button>
+<!-- Sub-links for Work & Case Studies -->
+<div class="hidden pl-9 pr-2 py-1 space-y-1" id="subnav-work">
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-cs-selector">All Projects (6)</a>
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-cs-meta">Case Study Detail Editor</a>
+<a class="block py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#sec-cs-metrics">Categories &amp; Filters</a>
+</div>
+</nav>
+<!-- Bottom Sync Info -->
+<div class="mt-auto pt-6 border-t border-outline-variant px-2">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Last synced</p>
+<p class="font-body-md text-body-md text-on-surface">Just now • v2.4.1</p>
+</div>
+</aside>
+<!-- Mobile Workspace Switcher -->
+<div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/90 backdrop-blur-md border-t border-outline-variant px-4 py-2 flex justify-around">
+<button class="flex flex-col items-center gap-0.5 text-primary font-label-sm text-label-sm" onclick="switchWorkspace('home')" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="home">home</span>
+<span>Home Page Content</span>
+</button>
+<button class="flex flex-col items-center gap-0.5 text-on-surface-variant font-label-sm text-label-sm" onclick="switchWorkspace('work')" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="work">work</span>
+<span>Work &amp; Case Studies</span>
+</button>
+</div>
+<!-- Main Editor Canvas -->
+<main class="flex-1 px-6 md:px-10 py-8 pb-24 md:pb-16 space-y-8 min-w-0">
+<!-- ========================================================= -->
+<!-- SECTION 1: HOME PAGE CONTENT EDITOR                       -->
+<!-- ========================================================= -->
+<div class="space-y-8" id="workspace-home">
+<!-- Workspace Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-outline-variant">
+<div>
+<p class="font-label-sm text-label-sm text-primary tracking-wider">WORKSPACE / HOME</p>
+<h1 class="font-headline-lg text-headline-lg text-on-surface mt-1">Home Page Content</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage hero positioning, executive metrics, client proof, and site-wide metadata.</p>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">Auto-save enabled</span>
+</div>
+</div>
+<!-- 1. Hero & Identity Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 space-y-6" id="sec-hero">
+<div class="flex items-center justify-between border-b border-outline-variant pb-4">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Hero &amp; Portrait</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Primary executive positioning above the fold.</p>
+</div>
+<label class="inline-flex items-center gap-2.5 cursor-pointer">
+<span class="font-label-md text-label-md text-on-surface-variant">Availability Badge</span>
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-10 h-6 bg-surface-container-high peer-checked:bg-primary-container rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<div class="lg:col-span-8 space-y-5">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Eyebrow Label</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="DIGITAL MARKETING &amp; GROWTH LEADERSHIP"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Main Headline</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="Marketing Leader. Growth Strategist. Technology-Driven Thinker."/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Introduction Bio</label>
+<textarea class="cms-input w-full p-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" rows="3">I architect full-funnel growth systems, high-ROAS paid acquisition engines, and AI-automated content pipelines for ambitious consumer and B2B brands.</textarea>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Primary CTA Label</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="Explore Case Studies"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Secondary CTA Label</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="Schedule Strategy Call"/>
+</div>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Availability Status Text</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="Kathmandu, Nepal • Open to Leadership &amp; Remote"/>
+</div>
+</div>
+<!-- Portrait Uploader -->
+<div class="lg:col-span-4 flex flex-col">
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Portrait Image</label>
+<div class="flex-1 bg-surface-container-low border border-outline-variant rounded-xl p-4 flex flex-col items-center justify-center text-center gap-4">
+<img class="w-36 h-44 object-cover rounded-lg border border-outline-variant" data-alt="An editorial, Apple-inspired monochrome-tinted portrait of Saurab Gautam in a minimalist architectural studio. Soft directional window light highlights his thoughtful expression against a clean off-white backdrop, conveying strategic authority and modern executive presence." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAEQFUZdE-fRVyYYcrk5alapu3TvKtY0yBrvdldQ3Xu3BFs-7sozPGo4G___gECX7x3FW41qykEsAhPukPF9RwoKeeU1b3La_fxk4o21rY96d67xln1BKi0YkhyVR51QTh8E5oUN2CMwqJD41WdYMpuuVUE1rPkXFDBCtWX8mNfvVKZfpArDSs2H-lDbFy7wh_ucDQoGS8bm1h4DrEZ9_hehqkyptvyEzEqxTg6MhH2"/>
+<div class="space-y-1">
+<button class="px-4 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors" onclick="showToast('Portrait upload dialog opened')" type="button">
+                    Replace Portrait
+                  </button>
+<p class="font-label-sm text-label-sm text-on-surface-variant">WEBP or PNG • 1200×1500px</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Impact Metrics Builder -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 space-y-6" id="sec-metrics">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant pb-4">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Impact Metrics Builder</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Repeatable bento KPI cards displayed on the home page.</p>
+</div>
+<button class="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container active:scale-95 transition-all" onclick="addMetricCard()" type="button">
+<span>+ Add Metric</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="metrics-grid">
+<!-- Metric 1 -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">METRIC 01</span>
+<label class="inline-flex items-center gap-1.5 cursor-pointer">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Attribution</span>
+<input checked="" class="rounded border-outline-variant text-primary-container focus:ring-0" type="checkbox"/>
+</label>
+</div>
+<input class="cms-input w-full h-10 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-headline-sm text-headline-sm text-on-surface" type="text" value="5+ Years"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface" type="text" value="Growth Leadership"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface-variant" type="text" value="Scaling consumer &amp; B2B funnels"/>
+</div>
+<!-- Metric 2 -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">METRIC 02</span>
+<label class="inline-flex items-center gap-1.5 cursor-pointer">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Attribution</span>
+<input checked="" class="rounded border-outline-variant text-primary-container focus:ring-0" type="checkbox"/>
+</label>
+</div>
+<input class="cms-input w-full h-10 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-headline-sm text-headline-sm text-on-surface" type="text" value="25+ Brands"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface" type="text" value="Advisory &amp; Execution"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface-variant" type="text" value="Across e-commerce, edtech &amp; SaaS"/>
+</div>
+<!-- Metric 3 -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">METRIC 03</span>
+<label class="inline-flex items-center gap-1.5 cursor-pointer">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Attribution</span>
+<input checked="" class="rounded border-outline-variant text-primary-container focus:ring-0" type="checkbox"/>
+</label>
+</div>
+<input class="cms-input w-full h-10 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-headline-sm text-headline-sm text-on-surface" type="text" value="$10K–$25K"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface" type="text" value="Peak Monthly Spend"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface-variant" type="text" value="Managed across Meta &amp; Google Ads"/>
+</div>
+<!-- Metric 4 -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">METRIC 04</span>
+<label class="inline-flex items-center gap-1.5 cursor-pointer">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Attribution</span>
+<input checked="" class="rounded border-outline-variant text-primary-container focus:ring-0" type="checkbox"/>
+</label>
+</div>
+<input class="cms-input w-full h-10 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-headline-sm text-headline-sm text-on-surface" type="text" value="25× Daily Sales"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface" type="text" value="Kavach Gears Scale"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface-variant" type="text" value="NPR 2K to NPR 50K daily revenue"/>
+</div>
+<!-- Metric 5 -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">METRIC 05</span>
+<label class="inline-flex items-center gap-1.5 cursor-pointer">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Attribution</span>
+<input class="rounded border-outline-variant text-primary-container focus:ring-0" type="checkbox"/>
+</label>
+</div>
+<input class="cms-input w-full h-10 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-headline-sm text-headline-sm text-on-surface" type="text" value="200+ Leads"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface" type="text" value="Aadhar Education"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface-variant" type="text" value="Qualified student inquiries/mo"/>
+</div>
+<!-- Metric 6 -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">METRIC 06</span>
+<label class="inline-flex items-center gap-1.5 cursor-pointer">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Attribution</span>
+<input checked="" class="rounded border-outline-variant text-primary-container focus:ring-0" type="checkbox"/>
+</label>
+</div>
+<input class="cms-input w-full h-10 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-headline-sm text-headline-sm text-on-surface" type="text" value="100+ Registrations"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface" type="text" value="Aaska Glamour Academy"/>
+<input class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface-variant" type="text" value="Workshop &amp; cohort enrollments"/>
+</div>
+</div>
+</section>
+<!-- 3. Client Logos & Tech Stack Manager -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Client Logos -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5" id="sec-clients">
+<div class="flex items-center justify-between border-b border-outline-variant pb-4">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Client Logos</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Approved brand trust strip.</p>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container" onclick="showToast('Logo uploader opened')" type="button">+ Upload SVG</button>
+</div>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">Connectifi <button class="text-on-surface-variant hover:text-on-surface" type="button">×</button></span>
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">Kavach Gears <button class="text-on-surface-variant hover:text-on-surface" type="button">×</button></span>
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">Aadhar Education <button class="text-on-surface-variant hover:text-on-surface" type="button">×</button></span>
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">Aaska Glamour Academy <button class="text-on-surface-variant hover:text-on-surface" type="button">×</button></span>
+</div>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" placeholder="Add client name and press Enter..." type="text"/>
+</section>
+<!-- Tech Stack -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5" id="sec-tech">
+<div class="flex items-center justify-between border-b border-outline-variant pb-4">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Tech Stack</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Categorized tools &amp; platforms.</p>
+</div>
+</div>
+<div class="space-y-3">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mb-1.5">ADVERTISING</p>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">Meta Ads Manager</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">Google Ads</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">GA4</span>
+</div>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mb-1.5">AI &amp; AUTOMATION</p>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">n8n</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">OpenAI API</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">Supabase</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">Next.js</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- 4. Core Expertise, About & Education, Testimonials, Resume/CV -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4" id="sec-expertise">
+<h2 class="font-headline-sm text-headline-sm text-on-surface border-b border-outline-variant pb-3">Core Expertise &amp; About</h2>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Core Pillars (Comma separated)</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="Performance Marketing, Full-Funnel Architecture, AI Content Automation, Technical SEO &amp; GEO"/>
+</div>
+<div id="sec-about">
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Education &amp; Credentials</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="BBA in Marketing &amp; Strategy • Meta Certified Media Buying Professional"/>
+</div>
+</section>
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4" id="sec-testimonials">
+<div class="flex items-center justify-between border-b border-outline-variant pb-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Testimonials &amp; Resume/CV</h2>
+<label class="inline-flex items-center gap-2 cursor-pointer">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Show Testimonials on Live Site</span>
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-high peer-checked:bg-primary-container rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+</div>
+<div class="flex items-center justify-between p-4 rounded-xl bg-surface-container-low border border-outline-variant" id="sec-seo">
+<div>
+<p class="font-label-md text-label-md text-on-surface">Saurab_Gautam_CV_2025.pdf</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Updated 2 days ago • 420 KB</p>
+</div>
+<button class="px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container" onclick="showToast('PDF upload dialog opened')" type="button">
+                Upload New PDF
+              </button>
+</div>
+</section>
+</div>
+</div>
+<!-- ========================================================= -->
+<!-- SECTION 2: WORK & CASE STUDIES DETAIL EDITOR              -->
+<!-- ========================================================= -->
+<div class="hidden space-y-8" id="workspace-work">
+<!-- Workspace Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-outline-variant">
+<div>
+<p class="font-label-sm text-label-sm text-primary tracking-wider">WORKSPACE / CASE STUDIES</p>
+<h1 class="font-headline-lg text-headline-lg text-on-surface mt-1">Work &amp; Case Studies</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Edit structured case study narratives, before/after metrics, and visual evidence.</p>
+</div>
+<button class="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md hover:bg-primary active:scale-95 transition-all" onclick="showToast('Created new draft case study')" type="button">
+            + New Case Study
+          </button>
+</div>
+<!-- Case Study Selector Bar -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-wrap items-center gap-2" id="sec-cs-selector">
+<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md" type="button">Kavach Gears</button>
+<button class="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-md text-label-md" type="button">Aadhar Education</button>
+<button class="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-md text-label-md" type="button">Aaska Glamour Academy</button>
+<button class="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-md text-label-md" type="button">Autonomous Content &amp; GEO Pipeline</button>
+</section>
+<!-- Meta & Card Info -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 space-y-6" id="sec-cs-meta">
+<h2 class="font-headline-md text-headline-md text-on-surface border-b border-outline-variant pb-4">Meta &amp; Card Info</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Client Name</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="Kavach Gears"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Industry</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="D2C Motorcycle Riding Gear"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Timeline</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="Q3 2024 – Q1 2025 (6 Months)"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Media Spend</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="$12,400 Total Ad Spend"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Primary Metric</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" type="text" value="25× Daily Sales Growth"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Category Tags</label>
+<div class="flex flex-wrap gap-1.5 pt-1">
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">Paid Ads</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">SEO/AEO</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface">Content</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Dynamic Metrics & Before/After Comparison Builder -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 space-y-6" id="sec-cs-metrics">
+<div class="flex items-center justify-between border-b border-outline-variant pb-4">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Before / After Comparison Builder</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Auto-calculates growth multiple for the case study hero.</p>
+</div>
+<div class="px-4 py-2 rounded-xl bg-surface-container-low border border-outline-variant text-right">
+<p class="font-label-sm text-label-sm text-on-surface-variant">CALCULATED MULTIPLE</p>
+<p class="font-headline-md text-headline-md text-primary" id="calculated-multiple">25.0×</p>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Baseline Metric (NPR / day)</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" id="baseline-val" oninput="calculateMultiple()" type="number" value="2000"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Campaign Metric (NPR / day)</label>
+<input class="cms-input w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" id="campaign-val" oninput="calculateMultiple()" type="number" value="50000"/>
+</div>
+</div>
+</section>
+<!-- Narrative Blocks & Evidence -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 space-y-5">
+<h2 class="font-headline-md text-headline-md text-on-surface border-b border-outline-variant pb-4">Narrative Blocks &amp; Media Evidence</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Project Overview</label>
+<textarea class="cms-input w-full p-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" rows="3">Transformed a local motorcycle gear retailer into Nepal's fastest-growing D2C riding apparel brand through structured Meta Ads testing and WhatsApp conversion automation.</textarea>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">3-Stage Funnel Architecture</label>
+<textarea class="cms-input w-full p-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" rows="3">1. TOFU: Rider safety &amp; unboxing reels. 2. MOFU: Dynamic product catalog retargeting. 3. BOFU: Automated WhatsApp sizing &amp; COD confirmation.</textarea>
+</div>
+</div>
+<div class="pt-2">
+<label class="block font-label-md text-label-md text-on-surface mb-2">Media Gallery &amp; Evidence</label>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<img class="w-full h-36 object-cover rounded-lg border border-outline-variant" data-alt="A clean, high-resolution screenshot of a Meta Ads Manager performance dashboard showing upward-trending ROAS and conversion volume metrics in a crisp light-mode interface with subtle blue and gray data lines." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD43fX5Hg_2rpgdViPxlj-TwxZBEIxWgUtYehy7dJnco9OMHKIAALB2qeFKqSQq9fAHXTtyKcMpWkSTjVVSb87xwCCpVFGq0R4s2-es5nWR_UAWHTt0nxpcrTlVAKXbe2j9xoQz_T7bI789x_iKZk5ykDogXBbPcLkfnBejcHn0hauQRL3kr7tEQvrsz6EKPd2lDrPHcmiBR4AYToe5FlG3nGo--uSsCoJZFwTVuPIg"/>
+<img class="w-full h-36 object-cover rounded-lg border border-outline-variant" data-alt="A minimalist studio product photograph of matte black motorcycle riding gloves and a carbon-fiber helmet arranged on a light gray architectural plinth under soft, diffused studio lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB3Y61HDsroINwBtj3K2rmC7TwZZTM8ehuvWncrBpHT3j1NQ6aOGKoCdJdcuOGxFSkRIbV0ar6F00bDjnhc30668c1BHI9Ts8a7QxgmiXG7uyOzGtOEwmNgY2I1HfiP3AvKJKdAgz1EdpDk_r-9Vc5sfeeDgihysZr3vy8stJlfHMDbbgKAIKSVXhXYZmSgev_YBRkQsUGs_eGINWt-RTVcI2Z2YXDw7SQvFk884boh"/>
+<button class="h-36 rounded-lg border border-dashed border-outline-variant bg-surface-container-low flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" onclick="showToast('Media evidence uploader opened')" type="button">
+<span class="font-label-md text-label-md">+ Add Evidence</span>
+<span class="font-label-sm text-label-sm">PNG, JPG, WEBP</span>
+</button>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+<!-- Toast Notification -->
+<div class="fixed bottom-6 right-6 z-50 hidden items-center gap-3 px-4 py-3 rounded-xl bg-inverse-surface text-inverse-on-surface shadow-lg border border-outline-variant" id="toast">
+<span class="material-symbols-outlined text-[18px] text-inverse-primary" data-icon="cloud_done">cloud_done</span>
+<span class="font-label-md text-label-md" id="toast-message">Changes published to Supabase</span>
+</div>
+<script>
+    function switchWorkspace(tab) {
+      const homeView = document.getElementById('workspace-home');
+      const workView = document.getElementById('workspace-work');
+      const tabHome = document.getElementById('tab-home');
+      const tabWork = document.getElementById('tab-work');
+      const subHome = document.getElementById('subnav-home');
+      const subWork = document.getElementById('subnav-work');
+
+      if (tab === 'home') {
+        homeView.classList.remove('hidden');
+        workView.classList.add('hidden');
+        tabHome.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-primary dark:text-inverse-primary font-semibold font-label-md text-label-md active:scale-95 transition-all duration-150';
+        tabWork.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container dark:hover:bg-inverse-surface font-label-md text-label-md active:scale-95 transition-all duration-150';
+        subHome.classList.remove('hidden');
+        subWork.classList.add('hidden');
+      } else {
+        homeView.classList.add('hidden');
+        workView.classList.remove('hidden');
+        tabWork.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-primary dark:text-inverse-primary font-semibold font-label-md text-label-md active:scale-95 transition-all duration-150';
+        tabHome.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container dark:hover:bg-inverse-surface font-label-md text-label-md active:scale-95 transition-all duration-150';
+        subWork.classList.remove('hidden');
+        subHome.classList.add('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function publishChanges() {
+      showToast('Published all changes to Supabase production.');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3200);
+    }
+
+    function addMetricCard() {
+      const grid = document.getElementById('metrics-grid');
+      const count = grid.children.length + 1;
+      const card = document.createElement('div');
+      card.className = 'bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3';
+      card.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-label-sm text-label-sm text-on-surface-variant">METRIC 0${count}</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <span class="font-label-sm text-label-sm text-on-surface-variant">Attribution</span>
+            <input type="checkbox" checked class="rounded border-outline-variant text-primary-container focus:ring-0">
+          </label>
+        </div>
+        <input type="text" placeholder="e.g. 3.8× ROAS" class="cms-input w-full h-10 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-headline-sm text-headline-sm text-on-surface">
+        <input type="text" placeholder="Metric Label" class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface">
+        <input type="text" placeholder="Supporting context" class="cms-input w-full h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface-variant">
+      `;
+      grid.appendChild(card);
+    }
+
+    function calculateMultiple() {
+      const base = parseFloat(document.getElementById('baseline-val').value) || 0;
+      const camp = parseFloat(document.getElementById('campaign-val').value) || 0;
+      const out = document.getElementById('calculated-multiple');
+      if (base > 0) {
+        out.textContent = (camp / base).toFixed(1) + '×';
+      } else {
+        out.textContent = '0.0×';
+      }
+    }
+  </script>
+</body></html>
