@@ -38,7 +38,13 @@ export function Preview({ html, onSelect, selected, published }: {
     ${stylesheets.map((url) => `<link rel="stylesheet" href="${url.replaceAll('"', '&quot;')}">`).join('')}
     <style>
       [data-editor-field] { cursor: pointer; outline-offset: 3px; }
-      [data-editor-field]:hover, [data-editor-active] { outline: 2px solid #0071e3; }
+      [data-editor-field]:hover { outline: 2px solid #0071e3; }
+      [data-editor-active], [data-editor-active]:hover {
+        background-color: #fff0a3 !important;
+        outline: 3px solid #b45309;
+        box-shadow: 0 0 0 6px #fff0a3;
+      }
+      [data-editor-active], [data-editor-active] * { color: #302100 !important; }
     </style></head>
     <body class="bg-surface font-body-md text-body-md text-on-surface antialiased">${sanitizePortfolioHtml(deferred)}</body></html>` : '';
 
