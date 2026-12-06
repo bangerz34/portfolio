@@ -32,3 +32,9 @@ test('WhatsApp handoff preserves submitted fields and uses the international num
   assert.equal(url.origin + url.pathname, whatsappUrl);
   assert.match(url.searchParams.get('text'), /A & B[\s\S]+Question\? \+ details/);
 });
+
+test('the preview keeps field targets while dropping unsafe draft markup', async () => {
+  const { sanitizePortfolioHtml } = await import('../lib/portfolio-html.ts');
+  const markup = sanitizePortfolioHtml('<h1 data-editor-field="0 1" onclick="bad()">Draft</h1><script>bad()</script><iframe src="https://example.com"></iframe><a href="javascript:bad()">Link</a>');
+  assert.equal(markup, '<h1 data-editor-field="0 1">Draft</h1><a>Link</a>');
+});

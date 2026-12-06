@@ -11,8 +11,8 @@ const idSchema = z.uuid();
 const text = (max: number) => z.string().trim().min(1).max(max);
 type Tab = 'site' | 'studies' | 'media' | 'inquiries';
 
-function done(tab: Tab, status: string): never {
-  redirect(`/admin?tab=${tab}&status=${status}`);
+function done(tab: Tab, status: string, page?: string): never {
+  redirect(`/admin?tab=${tab}&status=${status}${page ? `&page=${encodeURIComponent(page)}` : ''}`);
 }
 
 export async function signOut() {
@@ -27,23 +27,23 @@ export async function savePage(form: FormData) {
   if (!input.success) return done('site', 'invalid');
   const requiredSlots: Record<string, string[]> = { work: ['case-studies'], contact: ['booking', 'inquiry'] };
   if (requiredSlots[input.data.key]?.some((slot) => !input.data.body.includes(`<!--portfolio:${slot}-->`))) {
-    return done('site', 'slots');
+    return done('site', 'slots', input.data.key);
   }
   const result = await db.from('site_pages').update(input.data).eq('key', input.data.key).select('key').single();
-  done('site', result.error ? 'error' : 'saved');
+  done('site', result.error ? 'error' : 'saved', input.data.key);
 }
 
 export async function saveSettings(form: FormData) {
   const db = await adminDb();
   const url = bookingUrl(String(form.get('booking_url') ?? ''));
   const resume = String(form.get('resume_id') ?? '');
-  if (!url || (resume && !idSchema.safeParse(resume).success)) return done('site', 'invalid');
+  if (!url || (resume && !idSchema.safeParse(resume).success)) return done('site', 'invalid', 'settings');
   if (resume) {
     const result = await db.from('media').select('id').eq('id', resume).eq('mime', 'application/pdf').eq('is_public', true).maybeSingle();
-    if (result.error || !result.data) return done('site', 'invalid');
+    if (result.error || !result.data) return done('site', 'invalid', 'settings');
   }
   const result = await db.from('site_settings').update({ booking_url: url, resume_id: resume || null }).eq('id', true).select('id').single();
-  done('site', result.error ? 'error' : 'saved');
+  done('site', result.error ? 'error' : 'saved', 'settings');
 }
 
 export async function saveStudy(form: FormData) {

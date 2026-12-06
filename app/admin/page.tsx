@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import Link from 'next/link';
 import { adminDb } from '@/lib/supabase';
 import { readResult, type Inquiry, type Media, type Settings, type SitePage, type Study } from '@/lib/content';
@@ -9,6 +10,8 @@ export const metadata = { title: 'Portfolio CMS', robots: { index: false, follow
 import { MarkupEditor } from './markup-editor';
 import { CaseStudyFields, ResumeField } from './study-editor';
 import { parseStudyBody } from '@/lib/study-fields';
+import { bookingUrl } from '@/lib/content';
+import { whatsappUrl } from '@/lib/whatsapp';
 
 const tabs = { site: 'Site content', studies: 'Case studies', media: 'Media', inquiries: 'Inquiries' };
 const messages: Record<string, string> = {
@@ -63,31 +66,66 @@ function StudyEditor({ study }: { study?: Study }) {
   </details>;
 }
 
-async function SiteEditor({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
-  const [pages, settings, pdfs] = await Promise.all([
+async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof adminDb>>; pageKey?: string }) {
+  const [pages, settings, pdfs, cards] = await Promise.all([
     db.from('site_pages').select().order('key').returns<SitePage[]>(),
     db.from('site_settings').select().single<Settings>(),
     db.from('media').select().eq('is_public', true).eq('mime', 'application/pdf').order('filename').returns<Media[]>(),
+    db.from('case_studies').select('card').eq('status', 'published').order('rank'),
   ]);
   const config = readResult(settings.data, settings.error);
+  const pageList = readResult(pages.data, pages.error);
+  const choices = [['home','Home'],['work','Work'],['contact','Contact'],['header','Navigation'],['footer','Footer'],['settings','Booking and résumé']];
+  const active = choices.some(([key]) => key === pageKey) ? pageKey : 'home';
+  const page = pageList.find(({ key }) => key === active);
+  const header = pageList.find(({ key }) => key === 'header')?.body;
+  const footer = pageList.find(({ key }) => key === 'footer')?.body;
+  const home = pageList.find(({ key }) => key === 'home')?.body;
+  const position = active === 'header' || active === 'footer' ? active : undefined;
+  const cal = bookingUrl(config.booking_url);
+  const list = readResult(cards.data, cards.error).map(({ card }) => card).filter(Boolean);
+  const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const slots = {
+    'case-studies': list.length ? `<div class="grid gap-space-lg md:grid-cols-12">${list.join('')}</div>` :
+      '<p>No case studies are published in this view.</p>',
+    booking: `<div class="flex flex-wrap gap-3">${cal ? `<a class="btn" href="${escape(cal)}">See availability on Cal.com</a>` : ''}
+      <a class="btn" href="${whatsappUrl}">Chat on WhatsApp</a></div>`,
+    inquiry: '<div class="grid gap-3"><p>Full name · Email</p><p>Inquiry type · Message</p><span class="btn">Send inquiry</span></div>',
+  };
   return <>
-    <form action={saveSettings} className="panel grid gap-4">
-      <h2 className="text-headline-sm">Booking and résumé</h2>
-      <label className="admin-label">Cal.com booking URL<input className="field" name="booking_url" type="url" defaultValue={config.booking_url} required /></label>
-      <ResumeField current={config.resume_id ?? ''} choices={readResult(pdfs.data, pdfs.error)} />
-      <button className="btn justify-self-start">Save settings</button>
-    </form>
-    {readResult(pages.data, pages.error).map((page) => <details className="panel" key={page.key}>
-      <summary className="cursor-pointer text-headline-sm capitalize">{page.key}</summary>
-      <form action={savePage} className="mt-5 grid gap-4">
-        <input type="hidden" name="key" value={page.key} />
-        <label className="admin-label">Title<input className="field" name="title" defaultValue={page.title} required maxLength={180} /></label>
-        <label className="admin-label">SEO description<textarea className="field" name="description" defaultValue={page.description} maxLength={350} /></label>
-        <MarkupEditor name="body" label="Page content" initial={page.body} />
-        <p className="text-sm text-on-surface-variant">Changes apply to this page when you save. Replace images beside the item you’re editing.</p>
-        <button className="btn justify-self-start">Save and publish</button>
+    <nav aria-label="Pages to edit" className="flex flex-wrap gap-2">
+      {choices.map(([key,label]) => <Link key={key} href={`/admin?tab=site&page=${key}`}
+        aria-current={active === key ? 'page' : undefined}
+        className={`rounded-lg border border-outline-variant px-3 py-2 text-sm ${active === key ? 'bg-primary-fixed font-semibold text-on-primary-fixed' : 'bg-surface-container-lowest'}`}>
+        {label}
+      </Link>)}
+    </nav>
+    {active === 'settings' ? (
+      <form action={saveSettings} className="panel grid gap-4">
+        <h2 className="text-headline-sm">Booking and résumé</h2>
+        <label className="admin-label">Cal.com booking URL<input className="field" name="booking_url" type="url" defaultValue={config.booking_url} required /></label>
+        <ResumeField current={config.resume_id ?? ''} choices={readResult(pdfs.data, pdfs.error)} />
+        <button className="btn justify-self-start">Save settings</button>
       </form>
-    </details>)}
+    ) : page && (
+      <form action={savePage} className="panel grid min-w-0 gap-4" key={page.key + createHash('sha256').update(page.body).digest('hex')}>
+        <input type="hidden" name="key" value={page.key} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-headline-sm">{choices.find(([key]) => key === active)?.[1]}</h2>
+          <button className="btn">Save and publish</button>
+        </div>
+        <MarkupEditor name="body" label="Edit the page" initial={page.body} context={{
+          header, footer, page: home, position, slots, published: active === 'work' || active === 'contact' ? `/${active}` : '/',
+        }} />
+        <details className="rounded-lg border border-outline-variant p-3">
+          <summary className="cursor-pointer font-semibold">Page title and search description</summary>
+          <div className="mt-3 grid gap-3">
+            <label className="admin-label">Title<input className="field" name="title" defaultValue={page.title} required maxLength={180} /></label>
+            <label className="admin-label">SEO description<textarea className="field" name="description" defaultValue={page.description} maxLength={350} /></label>
+          </div>
+        </details>
+      </form>
+    )}
   </>;
 }
 
@@ -137,7 +175,7 @@ async function Inquiries({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
   </article>);
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string; page?: string }> }) {
   const db = await adminDb();
   const query = await searchParams;
   const tab = Object.keys(tabs).find((key) => key === query.tab) as keyof typeof tabs | undefined ?? 'site';
@@ -154,7 +192,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </div>
       </div>
     </header>
-    <div className="mx-auto grid max-w-[1240px] gap-6 px-5 py-7 md:grid-cols-[200px_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-[1600px] gap-6 px-5 py-7 md:grid-cols-[155px_minmax(0,1fr)]">
       <nav className="flex flex-wrap content-start gap-2 md:flex-col" aria-label="CMS">
         {Object.entries(tabs).map(([key, label]) => <Link key={key} href={`/admin?tab=${key}`} aria-current={key === tab ? 'page' : undefined}
           className={`rounded-lg px-3 py-2 ${key === tab ? 'bg-primary-fixed text-on-primary-fixed' : 'hover:bg-surface-container'}`}>{label}</Link>)}
@@ -162,7 +200,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <main className="grid gap-4">
         <h2 className="text-headline-md">{tabs[tab]}</h2>
         {message && <p role="status" className="rounded-lg bg-surface-container-high p-3">{message}</p>}
-        <Panel db={db} />
+        <Panel db={db} pageKey={query.page} />
       </main>
     </div>
   </>;

@@ -1,25 +1,7 @@
 import 'server-only';
 import parse, { domToReact, Element, type DOMNode, type HTMLReactParserOptions } from 'html-react-parser';
-import sanitize from 'sanitize-html';
+import { sanitizePortfolioHtml } from './portfolio-html';
 import type { ReactNode } from 'react';
-
-const policy: sanitize.IOptions = {
-  allowedTags: [...new Set([...sanitize.defaults.allowedTags, 'img', 'figure', 'figcaption', 'button', 'details', 'summary'])],
-  allowedAttributes: {
-    '*': ['class', 'id', 'title', 'style', 'aria-*', 'data-category', 'data-filter', 'data-slot', 'hidden'],
-    a: ['href'],
-    img: ['src', 'alt', 'width', 'height', 'loading'],
-    button: ['type'],
-    th: ['scope', 'colspan', 'rowspan'],
-    td: ['colspan', 'rowspan'],
-  },
-  allowedSchemes: ['https', 'mailto', 'tel'],
-  allowedSchemesByTag: { img: ['https'] },
-  allowProtocolRelative: false,
-  allowedStyles: {
-    '*': { 'background-image': [/^url\(["']?(?:https:\/\/(?:lh3\.googleusercontent\.com|www\.gstatic\.com)\/|\/media\/)[a-zA-Z0-9/?&=_%.+~-]+["']?\)$/] },
-  },
-};
 
 export function Fragment({
   html, slots = {}, hideResume = false, filter,
@@ -45,5 +27,5 @@ export function Fragment({
     },
   };
   const markup = html.replace(/<!--portfolio:([a-z-]+)-->/g, '<span data-slot="$1"></span>');
-  return <>{parse(sanitize(markup, policy), options)}</>;
+  return <>{parse(sanitizePortfolioHtml(markup), options)}</>;
 }

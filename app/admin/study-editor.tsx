@@ -3,6 +3,8 @@
 import { useState, useRef } from 'react';
 import type { StudyFields } from '@/lib/study-fields';
 import { MediaField } from './media-field';
+import { renderStudyContent } from '@/lib/study-preview';
+import { Preview } from './preview';
 
 function RichText({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   const editor = useRef<HTMLDivElement>(null);
@@ -42,7 +44,9 @@ export function CaseStudyFields({ initial }: { initial: StudyFields }) {
   const add = (label: string, action: () => void) => <button type="button" className="justify-self-start rounded border border-outline-variant px-3 py-1" onClick={action}>+ {label}</button>;
   const remove = (action: () => void) => <button type="button" className="justify-self-start text-sm text-error" onClick={action}>Remove row</button>;
 
-  return <div className="grid gap-5">
+  const preview = renderStudyContent(data) || '<p class="p-6">Add a project image, summary, or result to see it here.</p>';
+  return <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 gap-5">
     <input type="hidden" name="study_fields" value={JSON.stringify(data)} />
     <MediaField label="Project / showcase image" value={data.image} onChange={(value) => update('image', value)} />
     {title('Key stats')}
@@ -85,6 +89,8 @@ export function CaseStudyFields({ initial }: { initial: StudyFields }) {
       {input('Author',data.author,(value) => update('author',value))}
       {input('Role',data.role,(value) => update('role',value))}
     </div>
+    </div>
+    <Preview html={preview} />
   </div>;
 }
 
