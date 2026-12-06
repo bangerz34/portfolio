@@ -39,7 +39,7 @@ export async function savePage(form: FormData) {
   const input = z.object({ key: z.enum(sectionKeys), title: text(180), description: z.string().trim().max(350), body: text(150000) })
     .safeParse(Object.fromEntries(form));
   if (!input.success) return done('site', 'invalid');
-  const requiredSlots: Record<string, string[]> = { work: ['case-studies'], contact: ['booking', 'inquiry'] };
+  const requiredSlots: Record<string, string[]> = { home: ['case-studies'], work: ['case-studies'], contact: ['booking', 'inquiry'] };
   if (requiredSlots[input.data.key]?.some((slot) => !input.data.body.includes(`<!--portfolio:${slot}-->`))) {
     return done('site', 'slots', input.data.key);
   }

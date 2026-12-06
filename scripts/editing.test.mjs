@@ -47,3 +47,14 @@ test('long case studies receive stable, unique section anchors', async () => {
   assert.match(body, /data-reading-section/);
   assert.deepEqual(studySections(body).sections, sections);
 });
+
+test('Home removes the old static work cards and keeps the shared project slot', async () => {
+  const { homeWorkMarkup, projectCards } = await import('../lib/portfolio-work.ts');
+  const input = '<section><h2>Featured work</h2><div class="grid"><div><h3>Old entry</h3><a data-path="work" href="/work">View Full Case Study</a></div></div></section>';
+  const output = homeWorkMarkup(input);
+  assert.match(output, /Featured work/);
+  assert.match(output, /<!--portfolio:case-studies-->/);
+  assert.doesNotMatch(output, /Old entry/);
+  assert.equal(homeWorkMarkup(output), output);
+  assert.match(projectCards([{ slug: 'current', title: 'A & B', description: 'Current project', card: '' }]), /href="\/work\/current">A &amp; B/);
+});

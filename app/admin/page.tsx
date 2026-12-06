@@ -12,6 +12,7 @@ import { CaseStudyFields, ResumeField } from './study-editor';
 import { parseStudyBody } from '@/lib/study-fields';
 import { bookingUrl } from '@/lib/content';
 import { whatsappUrl } from '@/lib/whatsapp';
+import { homeWorkMarkup, projectCards, workPageMarkup } from '@/lib/portfolio-work';
 import { DraftStatus } from './draft-editor';
 import { History, type Draft, type Revision } from './history';
 import { studyFields } from '@/lib/study-fields';
@@ -97,7 +98,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
     db.from('site_pages').select().order('key').returns<SitePage[]>(),
     db.from('site_settings').select().single<Settings>(),
     db.from('media').select().or('is_public.eq.true,publish_on_use.eq.true').eq('mime', 'application/pdf').order('filename').returns<Media[]>(),
-    db.from('case_studies').select('card').eq('status', 'published').order('rank'),
+    db.from('case_studies').select('slug,title,description,card').eq('status', 'published').order('rank').order('slug'),
   ]);
   const config = readResult(settings.data, settings.error);
   const pageList = readResult(pages.data, pages.error);
@@ -107,17 +108,18 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
   const entry = `page:${page?.key}`;
   const history = page ? await historyData(db, [entry]) : undefined;
   const draft = history?.drafts[0];
-  const editableBody = str(draft?.content.body, page?.body ?? '');
+  const editable = str(draft?.content.body, page?.body ?? '');
+  const pageTemplate = active === 'home' ? homeWorkMarkup : active === 'work' ? workPageMarkup : (body: string) => body;
+  const editableBody = pageTemplate(editable);
   const header = pageList.find(({ key }) => key === 'header')?.body;
   const footer = pageList.find(({ key }) => key === 'footer')?.body;
   const home = pageList.find(({ key }) => key === 'home')?.body;
   const position = active === 'header' || active === 'footer' ? active : undefined;
   const cal = bookingUrl(config.booking_url);
-  const list = readResult(cards.data, cards.error).map(({ card }) => card).filter(Boolean);
+  const list = projectCards(readResult(cards.data, cards.error));
   const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const slots = {
-    'case-studies': list.length ? `<div class="grid gap-space-lg md:grid-cols-12">${list.join('')}</div>` :
-      '<p>No case studies are published in this view.</p>',
+    'case-studies': `<div class="grid gap-space-lg md:grid-cols-12">${list}</div>`,
     booking: `<div class="flex flex-wrap gap-3">${cal ? `<a class="btn" href="${escape(cal)}">See availability on Cal.com</a>` : ''}
       <a class="btn" href="${whatsappUrl}">Chat on WhatsApp</a></div>`,
     inquiry: '<div class="grid gap-3"><p>Full name · Email</p><p>Inquiry type · Message</p><span class="btn">Send inquiry</span></div>',
@@ -146,7 +148,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
           <button className="btn">Save and publish</button>
         </div>
         <MarkupEditor name="body" label="Edit the page" initial={editableBody} allowSections={!position} context={{
-          baseline: page.body,
+          baseline: pageTemplate(page.body),
           header, footer, page: home, position, slots, published: active === 'work' || active === 'contact' ? `/${active}` : '/',
         }} />
         <details className="rounded-lg border border-outline-variant p-3">
