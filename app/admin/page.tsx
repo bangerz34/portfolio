@@ -12,6 +12,9 @@ import { CaseStudyFields, ResumeField } from './study-editor';
 import { parseStudyBody } from '@/lib/study-fields';
 import { bookingUrl } from '@/lib/content';
 import { whatsappUrl } from '@/lib/whatsapp';
+import { DraftStatus } from './draft-editor';
+import { History, type Draft, type Revision } from './history';
+import { studyFields } from '@/lib/study-fields';
 
 const tabs = { site: 'Site content', studies: 'Case studies', media: 'Media', inquiries: 'Inquiries' };
 const messages: Record<string, string> = {
@@ -20,44 +23,67 @@ const messages: Record<string, string> = {
   duplicate: 'That case study URL is already in use.',
   error: 'The change could not be saved.',
   saved: 'Changes saved.',
+  restored: 'Earlier version loaded as a private draft.',
+  discarded: 'Private draft discarded.',
   deleted: 'Record deleted.',
   uploaded: 'File uploaded privately. Choose Make public when it is ready.',
   'invalid-file': 'Choose a JPEG, PNG, WebP, GIF or PDF file up to 4 MB.',
 };
 
-function StudyEditor({ study }: { study?: Study }) {
-  const { legacy, fields } = parseStudyBody(study?.body ?? '');
-  return <details className="panel">
+const str = (value: unknown, fallback: string) => typeof value === 'string' ? value : fallback;
+
+async function historyData(db: Awaited<ReturnType<typeof adminDb>>, keys: string[]) {
+  const [drafts, revisions] = await Promise.all([
+    db.from('cms_drafts').select().in('entry_key', keys).returns<Draft[]>(),
+    db.from('cms_revisions').select('id,entry_key,created_at').in('entry_key', keys)
+      .order('created_at', { ascending: false }).limit(100).returns<Revision[]>(),
+  ]);
+  return { ready: !drafts.error && !revisions.error, drafts: drafts.data ?? [], revisions: revisions.data ?? [] };
+}
+
+function StudyEditor({ study, history, opened }: { study?: Study; history: Awaited<ReturnType<typeof historyData>>; opened: boolean }) {
+  const entry = `study:${study?.id ?? 'new'}`;
+  const draft = history.drafts.find((candidate) => candidate.entry_key === entry);
+  const source = draft?.content;
+  const { legacy, fields } = parseStudyBody(str(source?.body, study?.body ?? ''));
+  let formFields = fields;
+  if (typeof source?.study_fields === 'string') {
+    try { formFields = studyFields.parse(JSON.parse(source.study_fields)); } catch { /* Keep the saved version. */ }
+  }
+  const category = Array.isArray(source?.category) ? source.category : str(source?.category, study?.category ?? '').split(' ');
+  return <details className="panel" open={opened || undefined}>
     <summary className="cursor-pointer text-headline-sm">
-      {study ? `${study.title} · ${study.status}` : 'Create case study'}
+      {study ? `${study.title} · ${study.status}${draft ? ' · Private edits' : ''}` : 'Create case study'}
     </summary>
     <form action={saveStudy} className="mt-5 grid gap-4">
       <input type="hidden" name="id" value={study?.id ?? ''} />
+      {history.ready && <DraftStatus entry={entry} saved={Boolean(draft)} />}
       <div className="grid gap-4 md:grid-cols-2">
-        <label className="admin-label">Title<input className="field" name="title" defaultValue={study?.title} required maxLength={180} /></label>
-        <label className="admin-label">URL slug<input className="field" name="slug" defaultValue={study?.slug} placeholder="Generated from title if blank" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
+        <label className="admin-label">Title<input className="field" name="title" defaultValue={str(source?.title, study?.title ?? '')} required maxLength={180} /></label>
+        <label className="admin-label">URL slug<input className="field" name="slug" defaultValue={str(source?.slug, study?.slug ?? '')} placeholder="Generated from title if blank" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
         <fieldset className="grid gap-1"><legend className="text-sm font-semibold">Categories</legend>
           {Object.entries({ 'paid-ads': 'Paid Ads', 'seo-aeo': 'SEO / AEO', content: 'Content', automation: 'Automation' }).map(([value, label]) =>
             <label key={value} className="flex items-center gap-2 text-sm"><input type="checkbox" name="category" value={value}
-              defaultChecked={study?.category.split(' ').includes(value)} />{label}</label>)}
+              defaultChecked={category.includes(value)} />{label}</label>)}
         </fieldset>
-        <label className="admin-label">Display order<input className="field" name="rank" type="number" defaultValue={study?.rank ?? 0} required /></label>
+        <label className="admin-label">Display order<input className="field" name="rank" type="number" defaultValue={str(source?.rank, String(typeof source?.rank === 'number' ? source.rank : study?.rank ?? 0))} required /></label>
       </div>
-      <label className="admin-label">Description<textarea className="field" name="description" defaultValue={study?.description} required maxLength={350} /></label>
-      <CaseStudyFields initial={fields} />
+      <label className="admin-label">Description<textarea className="field" name="description" defaultValue={str(source?.description, study?.description ?? '')} required maxLength={350} /></label>
+      <CaseStudyFields initial={formFields} saved={study ? parseStudyBody(study.body).fields : undefined} />
       {legacy && <details className="rounded-lg border border-outline-variant p-3">
         <summary className="cursor-pointer">Original case study sections</summary>
-        <MarkupEditor name="body" label="Original case study content" initial={legacy} />
+        <MarkupEditor name="body" label="Original case study content" initial={legacy} context={{ baseline: parseStudyBody(study?.body ?? '').legacy }} allowSections />
       </details>}
       {study?.card && <details className="rounded-lg border border-outline-variant p-3">
         <summary className="cursor-pointer">Original Work listing card</summary>
-        <MarkupEditor name="card" label="Listing card content and image" initial={study.card} />
+        <MarkupEditor name="card" label="Listing card content and image" initial={str(source?.card, study.card)} context={{ baseline: study.card }} />
       </details>}
-      <label className="admin-label">Status<select className="field" name="status" defaultValue={study?.status ?? 'draft'}>
+      <label className="admin-label">Status<select className="field" name="status" defaultValue={str(source?.status, study?.status ?? 'draft')}>
         <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
       </select></label>
       <button className="btn justify-self-start">Save case study</button>
     </form>
+    {history.ready && <History entry={entry} draft={draft} revisions={history.revisions.filter((item) => item.entry_key === entry)} />}
     {study && <form action={deleteStudy} className="mt-5 flex flex-wrap items-center gap-3 border-t border-outline-variant pt-4">
       <input type="hidden" name="id" value={study.id} />
       <label className="flex items-center gap-2"><input name="confirm" value="yes" type="checkbox" required /> Confirm permanent deletion</label>
@@ -70,7 +96,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
   const [pages, settings, pdfs, cards] = await Promise.all([
     db.from('site_pages').select().order('key').returns<SitePage[]>(),
     db.from('site_settings').select().single<Settings>(),
-    db.from('media').select().eq('is_public', true).eq('mime', 'application/pdf').order('filename').returns<Media[]>(),
+    db.from('media').select().or('is_public.eq.true,publish_on_use.eq.true').eq('mime', 'application/pdf').order('filename').returns<Media[]>(),
     db.from('case_studies').select('card').eq('status', 'published').order('rank'),
   ]);
   const config = readResult(settings.data, settings.error);
@@ -78,6 +104,10 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
   const choices = [['home','Home'],['work','Work'],['contact','Contact'],['header','Navigation'],['footer','Footer'],['settings','Booking and résumé']];
   const active = choices.some(([key]) => key === pageKey) ? pageKey : 'home';
   const page = pageList.find(({ key }) => key === active);
+  const entry = `page:${page?.key}`;
+  const history = page ? await historyData(db, [entry]) : undefined;
+  const draft = history?.drafts[0];
+  const editableBody = str(draft?.content.body, page?.body ?? '');
   const header = pageList.find(({ key }) => key === 'header')?.body;
   const footer = pageList.find(({ key }) => key === 'footer')?.body;
   const home = pageList.find(({ key }) => key === 'home')?.body;
@@ -107,31 +137,38 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
         <ResumeField current={config.resume_id ?? ''} choices={readResult(pdfs.data, pdfs.error)} />
         <button className="btn justify-self-start">Save settings</button>
       </form>
-    ) : page && (
-      <form action={savePage} className="panel grid min-w-0 gap-4" key={page.key + createHash('sha256').update(page.body).digest('hex')}>
+    ) : page && <>
+      <form action={savePage} className="panel grid min-w-0 gap-4" key={page.key + createHash('sha256').update(editableBody).digest('hex') + (draft?.updated_at ?? '')}>
         <input type="hidden" name="key" value={page.key} />
+        {history?.ready && <DraftStatus entry={entry} saved={Boolean(draft)} />}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-headline-sm">{choices.find(([key]) => key === active)?.[1]}</h2>
           <button className="btn">Save and publish</button>
         </div>
-        <MarkupEditor name="body" label="Edit the page" initial={page.body} context={{
+        <MarkupEditor name="body" label="Edit the page" initial={editableBody} allowSections={!position} context={{
+          baseline: page.body,
           header, footer, page: home, position, slots, published: active === 'work' || active === 'contact' ? `/${active}` : '/',
         }} />
         <details className="rounded-lg border border-outline-variant p-3">
           <summary className="cursor-pointer font-semibold">Page title and search description</summary>
           <div className="mt-3 grid gap-3">
-            <label className="admin-label">Title<input className="field" name="title" defaultValue={page.title} required maxLength={180} /></label>
-            <label className="admin-label">SEO description<textarea className="field" name="description" defaultValue={page.description} maxLength={350} /></label>
+            <label className="admin-label">Title<input className="field" name="title" defaultValue={str(draft?.content.title, page.title)} required maxLength={180} /></label>
+            <label className="admin-label">SEO description<textarea className="field" name="description" defaultValue={str(draft?.content.description, page.description)} maxLength={350} /></label>
           </div>
         </details>
       </form>
-    )}
+      {history?.ready && <History entry={entry} draft={draft} revisions={history.revisions} />}
+    </>}
   </>;
 }
 
-async function Studies({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
+async function Studies({ db, studyKey }: { db: Awaited<ReturnType<typeof adminDb>>; studyKey?: string }) {
   const result = await db.from('case_studies').select().order('rank').order('slug').returns<Study[]>();
-  return <><StudyEditor />{readResult(result.data, result.error).map((study) => <StudyEditor key={study.id} study={study} />)}</>;
+  const studies = readResult(result.data, result.error);
+  const history = await historyData(db, ['study:new', ...studies.map(({ id }) => `study:${id}`)]);
+  const version = (key: string) => history.drafts.find((draft) => draft.entry_key === `study:${key}`)?.updated_at ?? '';
+  return <><StudyEditor key={`new:${version('new')}`} opened={studyKey === 'new'} history={history} />
+    {studies.map((study) => <StudyEditor key={study.id + version(study.id)} study={study} history={history} opened={studyKey === study.id} />)}</>;
 }
 
 async function MediaLibrary({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
@@ -175,7 +212,7 @@ async function Inquiries({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
   </article>);
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string; page?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string; page?: string; study?: string }> }) {
   const db = await adminDb();
   const query = await searchParams;
   const tab = Object.keys(tabs).find((key) => key === query.tab) as keyof typeof tabs | undefined ?? 'site';
@@ -200,7 +237,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <main className="grid gap-4">
         <h2 className="text-headline-md">{tabs[tab]}</h2>
         {message && <p role="status" className="rounded-lg bg-surface-container-high p-3">{message}</p>}
-        <Panel db={db} pageKey={query.page} />
+        <Panel db={db} pageKey={query.page} studyKey={query.study} />
       </main>
     </div>
   </>;

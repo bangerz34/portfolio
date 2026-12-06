@@ -32,8 +32,9 @@ function RichText({ label, value, onChange }: { label: string; value: string; on
   </div>;
 }
 
-export function CaseStudyFields({ initial }: { initial: StudyFields }) {
+export function CaseStudyFields({ initial, saved }: { initial: StudyFields; saved?: StudyFields }) {
   const [data, setData] = useState(initial);
+  const [showSaved, setShowSaved] = useState(false);
   function update<Key extends keyof StudyFields>(key: Key, value: StudyFields[Key]) {
     setData((current) => ({ ...current, [key]: value }));
   }
@@ -44,7 +45,8 @@ export function CaseStudyFields({ initial }: { initial: StudyFields }) {
   const add = (label: string, action: () => void) => <button type="button" className="justify-self-start rounded border border-outline-variant px-3 py-1" onClick={action}>+ {label}</button>;
   const remove = (action: () => void) => <button type="button" className="justify-self-start text-sm text-error" onClick={action}>Remove row</button>;
 
-  const preview = renderStudyContent(data) || '<p class="p-6">Add a project image, summary, or result to see it here.</p>';
+  const preview = renderStudyContent(showSaved && saved ? saved : data) ||
+    '<p class="p-6">Project images, challenge, solution and results will appear here as you add them.</p>';
   return <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
     <div className="grid min-w-0 gap-5">
     <input type="hidden" name="study_fields" value={JSON.stringify(data)} />
@@ -90,7 +92,12 @@ export function CaseStudyFields({ initial }: { initial: StudyFields }) {
       {input('Role',data.role,(value) => update('role',value))}
     </div>
     </div>
-    <Preview html={preview} />
+    <div className="grid min-w-0 gap-2 self-start xl:sticky xl:top-24">
+      {saved && <button type="button" onClick={() => setShowSaved(!showSaved)} className="justify-self-start rounded border border-outline-variant px-3 py-1 text-sm">
+        {showSaved ? 'Show draft' : 'Compare with last saved version'}
+      </button>}
+      <Preview html={preview} showingPublished={showSaved} />
+    </div>
   </div>;
 }
 

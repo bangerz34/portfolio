@@ -1,7 +1,7 @@
 'use client';
 
-import { useId, useState, type ChangeEvent } from 'react';
-import { uploadInlineMedia } from './actions';
+import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { listMediaForField, uploadInlineMedia } from './actions';
 
 export function MediaField({ label, value, onChange, pdf = false }: {
   label: string; value: string; onChange: (value: string) => void; pdf?: boolean;
@@ -9,6 +9,19 @@ export function MediaField({ label, value, onChange, pdf = false }: {
   const id = useId();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  const [libraryError, setLibraryError] = useState('');
+  const [files, setFiles] = useState<Awaited<ReturnType<typeof listMediaForField>>>([]);
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  async function pick() {
+    dialog.current?.showModal();
+    setLoading(true);
+    setLibraryError('');
+    try { setFiles(await listMediaForField(pdf)); }
+    catch { setLibraryError('Could not load media. Close this window and try again.'); }
+    finally { setLoading(false); }
+  }
   const preview = !pdf && (/^\/media\/[a-f0-9-]+$/i.test(value) || value.startsWith('https://'));
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -26,7 +39,7 @@ export function MediaField({ label, value, onChange, pdf = false }: {
       const result = await uploadInlineMedia(data);
       if (result.url) {
         onChange(result.url);
-        setStatus('Uploaded and selected. Save to apply it here.');
+        setStatus('Uploaded to the private library. Publish the content to make it visible to visitors.');
       } else setStatus(result.error ?? 'Upload failed.');
     } catch {
       setStatus('Upload failed. Try again.');
@@ -47,9 +60,30 @@ export function MediaField({ label, value, onChange, pdf = false }: {
       </label>
       <input id={id} type="file" className="sr-only" disabled={busy} onChange={upload}
         accept={pdf ? 'application/pdf' : 'image/jpeg,image/png,image/webp,image/gif'} />
+      <button type="button" className="rounded border border-outline-variant px-3 py-1 text-sm" onClick={pick}>Choose from Media</button>
       {value && <button type="button" onClick={() => onChange('')} className="text-sm text-error">Remove from this item</button>}
     </div>
-    <p className="text-xs text-on-surface-variant">Uploads here have a public file URL. Use Media → Upload privately for files still under review.</p>
+    <p className="text-xs text-on-surface-variant">New uploads stay private until you publish content using them.</p>
     {status && <p role="status" className="text-sm">{status}</p>}
+    <dialog ref={dialog} aria-label={`Choose media for ${label}`} className="panel max-h-[80vh] w-[min(44rem,92vw)] overflow-auto backdrop:bg-black/50">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="text-headline-sm">Choose from Media</h3>
+        <button type="button" onClick={() => dialog.current?.close()}>Close</button>
+      </div>
+      <label className="admin-label">Search filenames <input className="field" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+      {libraryError ? <p role="alert">{libraryError}</p> : loading ? <p role="status">Loading media…</p> : <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {files.filter((asset) => asset.filename.toLowerCase().includes(query.toLowerCase())).map((asset) => (
+          <button key={asset.id} type="button" className="grid gap-2 rounded-lg border border-outline-variant p-2 text-left"
+            onClick={() => { onChange(`/media/${asset.id}`); dialog.current?.close(); setStatus('Selected. Save to apply it here.'); }}>
+            {!pdf && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img alt="" src={`/media/${asset.id}`} loading="lazy" className="h-24 w-full rounded bg-surface-container-low object-contain" />
+            )}
+            <span className="break-all text-sm">{asset.filename}</span>
+          </button>
+        ))}
+        {!files.length && <p>No files of this type are available for reuse.</p>}
+      </div>}
+    </dialog>
   </div>;
 }

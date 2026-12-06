@@ -1,13 +1,27 @@
 import 'server-only';
 import parse, { attributesToProps, domToReact, Element, type DOMNode, type HTMLReactParserOptions } from 'html-react-parser';
 import { sanitizePortfolioHtml } from './portfolio-html';
-import type { ReactNode } from 'react';
+import type { ImgHTMLAttributes, ReactNode } from 'react';
 import Link from 'next/link';
 
+function hasLinkParent(node: Element) {
+  for (let parent = node.parent; parent instanceof Element; parent = parent.parent) {
+    if (parent.name === 'a' || parent.name === 'button') return true;
+  }
+  return false;
+}
+
+function PhotoButton({ src, title }: { src: string; title?: string }) {
+  return <button type="button" className="case-photo-button" data-case-photo={src} data-case-photo-title={title}
+    aria-label={title ? `Enlarge image: ${title}` : 'Enlarge case study image'}>
+    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">zoom_in</span>
+  </button>;
+}
+
 export function Fragment({
-  html, slots = {}, hideResume = false, filter, currentPage,
+  html, slots = {}, hideResume = false, filter, currentPage, gallery = false,
 }: {
-  html: string; slots?: Record<string, ReactNode>; hideResume?: boolean; filter?: string; currentPage?: string;
+  html: string; slots?: Record<string, ReactNode>; hideResume?: boolean; filter?: string; currentPage?: string; gallery?: boolean;
 }) {
   const options: HTMLReactParserOptions = {
     replace(node) {
@@ -21,6 +35,21 @@ export function Fragment({
         return <Link scroll={false} href={value === 'all' ? '/work' : `/work?category=${encodeURIComponent(value)}`}
           className={`work-filter rounded-lg px-3 py-2 text-sm font-semibold ${value === filter ? 'bg-primary-container text-white' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
           aria-current={value === filter ? 'true' : undefined}>{domToReact(node.children as DOMNode[], options)}</Link>;
+      }
+      if (gallery && node.name === 'img' && node.attribs.src && !hasLinkParent(node)) {
+        const { src, alt, class: className } = node.attribs;
+        return <span className="case-photo relative block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...attributesToProps(node.attribs) as ImgHTMLAttributes<HTMLImageElement>} src={src} alt={alt ?? ''} className={className} />
+          <PhotoButton src={src} title={alt} />
+        </span>;
+      }
+      if (gallery && node.name === 'div' && node.attribs['data-alt'] && !hasLinkParent(node)) {
+        const src = node.attribs.style?.match(/url\(["']?(.*?)["']?\)/)?.[1];
+        if (src) return <div {...attributesToProps(node.attribs)} className={`${node.attribs.class ?? ''} case-photo relative`}>
+          {domToReact(node.children as DOMNode[], options)}
+          <PhotoButton src={src} title={node.attribs['data-alt']} />
+        </div>;
       }
       if (node.name === 'a' && /^(?:\/|\/contact|\/work(?:\/[a-z0-9-]+)?)$/.test(node.attribs.href ?? '')) {
         const inNav = node.parent instanceof Element && node.parent.name === 'nav';

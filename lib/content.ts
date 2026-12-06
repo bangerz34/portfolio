@@ -4,7 +4,7 @@ import { configured, publicDb } from './supabase';
 
 export const siteUrl = process.env.SITE_URL || 'https://saurab.connectifisolutions.com.np';
 export const sectionKeys = ['home', 'work', 'contact', 'header', 'footer'] as const;
-export const inquiryCategories = ['Employment', 'Consulting', 'Advisory', 'General'] as const;
+export const inquiryCategories = ['Employment (part-time only)', 'Freelance with me'] as const;
 export const categories = ['paid-ads', 'seo-aeo', 'content', 'automation'] as const;
 
 export type SitePage = { key: string; title: string; description: string; body: string };

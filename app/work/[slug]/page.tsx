@@ -4,6 +4,7 @@ import { publishedStudy } from '@/lib/content';
 import { Fragment } from '@/lib/fragment';
 import { pageMetadata, PublicPage } from '@/lib/public-page';
 import { studySections } from '@/lib/study-sections';
+import { CaseGallery } from './case-gallery';
 
 type Props = { params: Promise<{ slug: string }> };
 export const dynamic = 'force-dynamic';
@@ -31,13 +32,14 @@ export default async function Detail({ params }: Props) {
             data-section-link href={`#${id}`}>{title}</a>)}
         </nav>
       </details>}
-      {body.includes('<h1') ? <Fragment html={body} /> :
+      {body.includes('<h1') ? <Fragment html={body} gallery /> :
         <article className="mx-auto max-w-4xl px-margin-mobile py-space-2xl">
           <Link href="/work" className="text-primary">← All case studies</Link>
           <h1 className="mb-6 mt-4 text-headline-lg">{study.title}</h1>
-          <Fragment html={body} />
+          <Fragment html={body} gallery />
           {!body && <p>{study.description}</p>}
         </article>}
+      <CaseGallery />
       <nav aria-label="More case studies" className="mx-auto grid max-w-[1150px] gap-3 px-5 pb-space-2xl sm:grid-cols-2">
         {previous && <Link className="portfolio-next" href={`/work/${previous.slug}`}>
           <span>← Previous case study</span><strong>{previous.title}</strong>

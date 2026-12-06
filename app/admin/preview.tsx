@@ -11,8 +11,8 @@ export function useBrowser() {
   return useSyncExternalStore(subscribe, present, absent);
 }
 
-export function Preview({ html, onSelect, selected, published }: {
-  html: string; onSelect?: (key: string) => void; selected?: string; published?: string;
+export function Preview({ html, onSelect, selected, published, showingPublished = false }: {
+  html: string; onSelect?: (key: string) => void; selected?: string; published?: string; showingPublished?: boolean;
 }) {
   const ready = useBrowser();
   const deferred = useDeferredValue(html);
@@ -81,7 +81,7 @@ export function Preview({ html, onSelect, selected, published }: {
 
   return <aside className="min-w-0 self-start rounded-xl border border-outline-variant bg-surface-container-lowest p-2 lg:sticky lg:top-24">
     <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-      <div><p className="font-semibold">Live preview</p><p className="text-xs text-on-surface-variant">Unsaved changes are visible here.</p></div>
+      <div><p className="font-semibold">Live preview</p><p className="text-xs text-on-surface-variant">{showingPublished ? 'Showing the saved version.' : 'Unsaved changes are visible here.'}</p></div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="rounded border border-outline-variant px-2 py-1 text-xs" onClick={() => setPhone(!phone)}>
           {phone ? 'Wide preview' : 'Phone preview'}

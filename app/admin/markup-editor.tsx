@@ -3,10 +3,11 @@
 import { useId, useState } from 'react';
 import { MediaField } from './media-field';
 import { Preview, useBrowser } from './preview';
+import { blockTemplates, editableSections, moveSections, sectionOptions, type BlockName, type SectionCommand } from './sections';
 
 export type PreviewContext = {
   header?: string; footer?: string; page?: string; position?: 'header' | 'footer'; published?: string;
-  slots?: Record<string, string>;
+  slots?: Record<string, string>; baseline?: string;
 };
 
 function readable(value: string, limit = 64) {
@@ -21,13 +22,13 @@ function labelOf(element: Element, fallback: string) {
 function inspect(markup: string, changes: Record<string, string>) {
   const template = document.createElement('template');
   template.innerHTML = markup;
-  const sections = Array.from(template.content.querySelectorAll('section'));
+  const sections = editableSections(template.content);
   const groups = ['Page elements', ...sections.map((section, index) => labelOf(section, `Section ${index + 1}`))];
-  const entries: { key: string; label: string; value: string; group: number; image?: boolean; element: Element; apply: (value: string) => void }[] = [];
-  function add(element: Element, label: string, initial: string, apply: (value: string) => void, image = false) {
+  const entries: { key: string; label: string; value: string; group: number; image?: boolean; crop?: boolean; element: Element; apply: (value: string) => void }[] = [];
+  function add(element: Element, label: string, initial: string, apply: (value: string) => void, image = false, crop = false) {
     const key = String(entries.length);
-    const group = sections.indexOf(element.closest('section') as HTMLElement) + 1;
-    entries.push({ key, label, value: changes[key] ?? initial, group, image, element, apply });
+    const group = sections.findIndex((section) => section.contains(element)) + 1;
+    entries.push({ key, label, value: changes[key] ?? initial, group, image, crop, element, apply });
   }
   const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -50,6 +51,7 @@ function inspect(markup: string, changes: Record<string, string>) {
     } else if (node.tagName === 'IMG') {
       if (node.closest(portraitSelector)) continue;
       add(node, readable(node.getAttribute('alt') || 'Image'), node.getAttribute('src') ?? '', (value) => node.setAttribute('src', value), true);
+      add(node, 'Crop position', (node as HTMLElement).style.objectPosition || 'center', (value) => { (node as HTMLElement).style.objectPosition = value; }, false, true);
       add(node, 'Image description for screen readers', node.getAttribute('alt') ?? '', (value) => node.setAttribute('alt', value));
     } else if (node.matches(portraitSelector)) {
       add(node, 'Homepage portrait', node.querySelector('img')?.getAttribute('src') ?? '', (value) => {
@@ -62,10 +64,14 @@ function inspect(markup: string, changes: Record<string, string>) {
         image.src = value;
         node.append(image);
       }, true);
+      add(node, 'Crop position', node.querySelector('img')?.style.objectPosition || 'top',
+        (value) => { const image = node.querySelector('img'); if (image) image.style.objectPosition = value; }, false, true);
     } else {
       const value = node.getAttribute('style')?.match(/url\(["']?(.*?)["']?\)/)?.[1] ?? '';
       add(node, readable(node.getAttribute('data-alt') || 'Background image'), value,
-        (next) => node.setAttribute('style', next ? `background-image: url("${next}")` : 'background-image: none'), true);
+        (next) => { (node as HTMLElement).style.backgroundImage = next ? `url("${next}")` : 'none'; }, true);
+      add(node, 'Crop position', (node as HTMLElement).style.backgroundPosition || 'center',
+        (next) => { (node as HTMLElement).style.backgroundPosition = next; }, false, true);
     }
   }
 
@@ -75,7 +81,8 @@ function inspect(markup: string, changes: Record<string, string>) {
     const current = element.getAttribute('data-editor-field');
     element.setAttribute('data-editor-field', current ? `${current} ${key}` : key);
   }
-  return { body, preview: template.innerHTML, groups, entries };
+  return { body: Object.keys(changes).length ? body : markup, preview: template.innerHTML, groups, entries,
+    sections: sections.map((section, index) => ({ name: groups[index + 1], ...sectionOptions(section) })) };
 }
 
 function composePreview(edited: string, context?: PreviewContext) {
@@ -86,9 +93,12 @@ function composePreview(edited: string, context?: PreviewContext) {
   return `${header}<main class="min-h-[60vh] w-full ${header ? 'pt-16' : 'p-4'}">${body}</main>${footer}`;
 }
 
-export function MarkupEditor({ name, initial, label, context }: {
-  name: string; initial: string; label: string; context?: PreviewContext;
+export function MarkupEditor({ name, initial, label, context, allowSections = false }: {
+  name: string; initial: string; label: string; context?: PreviewContext; allowSections?: boolean;
 }) {
+  const [markup, setMarkup] = useState(initial);
+  const [published, setPublished] = useState(false);
+  const [block, setBlock] = useState<BlockName>('text');
   const [changes, setChanges] = useState<Record<string, string>>({});
   const [group, setGroup] = useState('all');
   const [query, setQuery] = useState('');
@@ -96,7 +106,7 @@ export function MarkupEditor({ name, initial, label, context }: {
   const [showFields, setShowFields] = useState(false);
   const id = useId();
   const ready = useBrowser();
-  const parsed = ready ? inspect(initial, changes) : null;
+  const parsed = ready ? inspect(markup, changes) : null;
   const matches = parsed?.entries.filter((entry) => (group === 'all' || entry.group === Number(group)) &&
     `${entry.label} ${entry.value}`.toLowerCase().includes(query.toLowerCase())) ?? [];
   const selectedEntry = parsed?.entries.find((entry) => entry.key === selected);
@@ -111,14 +121,56 @@ export function MarkupEditor({ name, initial, label, context }: {
     requestAnimationFrame(() => document.getElementById(`${id}-${key}`)?.focus({ preventScroll: true }));
   }
 
+  function restructure(index: number, command: SectionCommand) {
+    if (!parsed) return;
+    setMarkup(moveSections(parsed.body, index, command));
+    setChanges({});
+    setSelected(undefined);
+    setGroup('all');
+    setPublished(false);
+  }
+
   return <fieldset className="grid min-w-0 gap-3">
     <legend className="text-sm font-semibold">{label}</legend>
     <input type="hidden" name={name} value={parsed?.body ?? initial} />
     <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(15rem,2fr)_minmax(0,3fr)]">
       <div className="order-2 grid min-w-0 gap-3 lg:order-1">
-        <p className="text-sm text-on-surface-variant">Click text or an image in the preview to edit it here.</p>
-        {Object.keys(changes).length > 0 && <p role="status" className="text-sm font-semibold text-primary">Unsaved changes</p>}
+        <p className="text-sm text-on-surface-variant">Click text or an image in the draft preview to edit it here.</p>
+        {(Object.keys(changes).length > 0 || markup !== initial) && <p role="status" className="text-sm font-semibold text-primary">Unsaved changes</p>}
         {selectedEntry && <p className="rounded-lg bg-primary-fixed p-2 text-sm text-on-primary-fixed">{parsed?.groups[selectedEntry.group]}</p>}
+        {context?.baseline !== undefined && <div className="flex flex-wrap gap-2" aria-label="Preview version">
+          <button type="button" className="rounded border border-outline-variant px-2 py-1 text-sm" aria-pressed={!published} onClick={() => setPublished(false)}>Draft</button>
+          <button type="button" className="rounded border border-outline-variant px-2 py-1 text-sm" aria-pressed={published} onClick={() => setPublished(true)}>Published or last saved</button>
+        </div>}
+        {allowSections && parsed && <details className="rounded-lg border border-outline-variant p-3">
+          <summary className="cursor-pointer font-semibold">Page sections</summary>
+          <ol className="mt-3 grid gap-3">
+            {parsed.sections.map((section, index) => <li key={index} className="grid gap-2 rounded border border-outline-variant/60 p-2">
+              <button type="button" className="text-left font-semibold text-primary" onClick={() => {
+                setGroup(String(index + 1)); setShowFields(true); setQuery(''); setPublished(false);
+                setSelected(parsed.entries.find((entry) => entry.group === index + 1)?.key);
+              }}>{section.name}{section.hidden ? ' (hidden)' : ''}</button>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <button type="button" disabled={!section.up} onClick={() => restructure(index, 'up')} aria-label={`Move ${section.name} up`}>↑ Move up</button>
+                <button type="button" disabled={!section.down} onClick={() => restructure(index, 'down')} aria-label={`Move ${section.name} down`}>↓ Move down</button>
+                {!section.locked && <>
+                  <button type="button" onClick={() => restructure(index, 'duplicate')}>Duplicate</button>
+                  <button type="button" onClick={() => restructure(index, 'visibility')}>{section.hidden ? 'Show' : 'Hide'}</button>
+                </>}
+              </div>
+            </li>)}
+          </ol>
+          <div className="mt-3 grid gap-2">
+            <label className="admin-label">New section
+              <select className="field" value={block} onChange={(event) => setBlock(event.target.value as BlockName)}>
+                {Object.entries(blockTemplates).map(([value, template]) => <option key={value} value={value}>{template.label}</option>)}
+              </select>
+            </label>
+            <button type="button" className="rounded border border-outline-variant px-2 py-1 text-sm" onClick={() => restructure(group === 'all' ? -1 : Number(group) - 1, block)}>
+              Add section
+            </button>
+          </div>
+        </details>}
         <label className="admin-label">Find something on this page
           <input className="field" value={query} onChange={(event) => setQuery(event.target.value)} />
         </label>
@@ -139,6 +191,11 @@ export function MarkupEditor({ name, initial, label, context }: {
             if (entry.image) return <div key={entry.key} onFocus={() => setSelected(entry.key)}>
               <MediaField label={entry.label} value={entry.value} onChange={change} />
             </div>;
+            if (entry.crop) return <label className="admin-label" key={entry.key}>{entry.label}
+              <select className="field" value={entry.value} onChange={(event) => change(event.target.value)}>
+                {['center','top','bottom','left','right'].map((position) => <option key={position}>{position}</option>)}
+              </select>
+            </label>;
             return <label htmlFor={`${id}-${entry.key}`} className="admin-label" key={entry.key}>{entry.label}
               <textarea id={`${id}-${entry.key}`} rows={entry.value.length > 110 ? 4 : 2} className="field" value={entry.value}
                 onFocus={() => setSelected(entry.key)} onChange={(event) => change(event.target.value)} />
@@ -147,7 +204,8 @@ export function MarkupEditor({ name, initial, label, context }: {
         </div>
       </div>
       <div className="order-1 lg:contents">
-        <Preview html={composePreview(parsed?.preview ?? initial, context)} onSelect={select} selected={selected} published={context?.published} />
+        <Preview html={composePreview(published ? context?.baseline ?? initial : parsed?.preview ?? initial, context)}
+          onSelect={published ? undefined : select} selected={published ? undefined : selected} published={context?.published} showingPublished={published} />
       </div>
     </div>
   </fieldset>;

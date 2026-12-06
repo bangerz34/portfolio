@@ -13,7 +13,7 @@ test('portfolio migrations enforce publishing, admin permissions, private media 
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [user]);
     await db.exec(`set role ${role}`);
   };
-  const send = () => read("select public.submit_portfolio_inquiry('fixture','Test Name','test@example.test','General','A test message for the inquiry inbox.') as accepted");
+  const send = () => read("select public.submit_portfolio_inquiry('fixture','Test Name','test@example.test','Freelance with me','A test message for the inquiry inbox.') as accepted");
 
   try {
     // Stand-ins for Supabase-managed schemas. Application tables and policies use the actual migrations.
@@ -32,7 +32,7 @@ test('portfolio migrations enforce publishing, admin permissions, private media 
       alter table storage.objects enable row level security;
       grant select, insert, delete, update on storage.objects to anon, authenticated, service_role;
     `);
-    for (const path of ['20261205000100_portfolio.sql', '20261205000200_stitch_content.sql']) {
+    for (const path of ['20261205000100_portfolio.sql', '20261205000200_stitch_content.sql', '20261206000100_cms_history.sql']) {
       await db.exec(await readFile(new URL(`../supabase/migrations/${path}`, import.meta.url), 'utf8'));
     }
     await db.query('insert into auth.users values ($1), ($2)', [admin, visitor]);
@@ -41,6 +41,8 @@ test('portfolio migrations enforce publishing, admin permissions, private media 
     await setRole('anon');
     assert.equal((await read('select * from public.site_pages')).length, 5);
     assert.deepEqual(await read('select slug from public.case_studies'), []);
+    await assert.rejects(read('select * from public.cms_drafts'), { code: '42501' });
+    await assert.rejects(read('select * from public.cms_revisions'), { code: '42501' });
     await assert.rejects(read('select * from public.inquiries'), { code: '42501' });
     await assert.rejects(send(), { code: '42501' });
     await assert.rejects(read("update public.site_pages set title = 'blocked'"), { code: '42501' });
@@ -48,6 +50,8 @@ test('portfolio migrations enforce publishing, admin permissions, private media 
     await setRole('authenticated', visitor);
     assert.deepEqual(await read('select public.is_admin()'), [{ is_admin: false }]);
     assert.deepEqual(await read('select * from public.inquiries'), []);
+    assert.deepEqual(await read('select * from public.cms_drafts'), []);
+    await assert.rejects(read("insert into public.cms_drafts values ('page:home','{}', now())"), { code: '42501' });
     assert.deepEqual(await read("update public.site_pages set title = 'blocked' returning key"), []);
     await assert.rejects(read("insert into storage.objects values ('portfolio','file')"), { code: '42501' });
     await assert.rejects(read("insert into public.case_studies (slug,title,description) values ('blocked','blocked','blocked')"), { code: '42501' });
@@ -60,10 +64,19 @@ test('portfolio migrations enforce publishing, admin permissions, private media 
     await read("insert into storage.objects values ('portfolio','private-file')");
     await read("insert into public.media (object_path,filename,mime) values ('private-file','file.pdf','application/pdf')");
 
+    await read(`insert into public.cms_drafts values ('page:home', '{"title":"private edit"}', now())`);
+    assert.equal((await read("select count(*)::int as n from public.cms_revisions where entry_key='page:home'"))[0].n, 1);
+    const fileId = (await read("insert into public.media (object_path,filename,mime,publish_on_use) values ('inline','inline.png','image/png',true) returning id"))[0].id;
+    await read(`update public.case_studies set media_refs = array['${fileId}'::uuid] where slug='aadhar-education'`);
+    assert.equal((await read("select is_public from public.media where object_path='inline'"))[0].is_public, false);
+    await read(`update public.site_pages set media_refs = array['${fileId}'::uuid] where key='home'`);
+    assert.deepEqual(await read("select entry_key from public.cms_drafts where entry_key='page:home'"), []);
+    assert.equal((await read("select is_public from public.media where object_path='inline'"))[0].is_public, true);
+
     await setRole('anon');
     assert.deepEqual(await read('select slug from public.case_studies'), [{ slug: 'kavach-gears' }]);
     assert.deepEqual(await read("select title from public.site_pages where key='home'"), [{ title: 'Updated title' }]);
-    assert.deepEqual(await read('select * from public.media'), []);
+    assert.deepEqual(await read("select * from public.media where object_path = 'private-file'"), []);
     assert.deepEqual(await read('select * from storage.objects'), []);
 
     await setRole('authenticated', admin);
@@ -71,7 +84,7 @@ test('portfolio migrations enforce publishing, admin permissions, private media 
     await read("update public.media set is_public = true where object_path = 'private-file'");
     await setRole('anon');
     assert.deepEqual(await read('select slug from public.case_studies'), []);
-    assert.equal((await read('select * from public.media')).length, 1);
+    assert.equal((await read("select * from public.media where object_path = 'private-file'")).length, 1);
     assert.deepEqual(await read('select * from storage.objects'), []);
 
     await setRole('service_role');

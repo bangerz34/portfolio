@@ -29,11 +29,11 @@ export async function PublicPage({
   if (section && !content.pages[section]) notFound();
   const hideResume = !content.settings.resume_id;
   const currentPage = section === 'home' ? '/' : `/${section ?? 'work'}`;
-  return <div className="portfolio-public">
+  return <div className="portfolio-public" data-portfolio-page={section ?? 'case-study'}>
     <a className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-2 focus:z-[60] focus:rounded focus:bg-white focus:p-2"
       href="#portfolio-content">Skip to content</a>
     <Fragment html={content.pages.header?.body ?? ''} hideResume={hideResume} currentPage={currentPage} />
-    <PortfolioMotion pageKey={motionKey ?? currentPage} reading={reading} />
+    {reading && <PortfolioMotion pageKey={motionKey ?? currentPage} reading />}
     <main id="portfolio-content" tabIndex={-1} className="min-h-[60vh] w-full pt-16">{children(content)}</main>
     <Fragment html={content.pages.footer?.body ?? ''} hideResume={hideResume} />
   </div>;

@@ -7,33 +7,7 @@ export function PortfolioMotion({ reading = false, pageKey }: { reading?: boolea
   useEffect(() => {
     const main = document.getElementById('portfolio-content');
     if (!main) return;
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let observer: IntersectionObserver | undefined;
-    const animations = new Set<Animation>();
-    const observe = () => {
-      observer?.disconnect();
-      for (const animation of animations) animation.cancel();
-      if (preference.matches || !('IntersectionObserver' in window)) return;
-      observer = new IntersectionObserver((entries) => {
-        for (const { target, isIntersecting } of entries) {
-          if (!isIntersecting) continue;
-          observer?.unobserve(target);
-          if (target.contains(document.activeElement)) continue;
-          const animation = target.animate([
-            { opacity: 0.55, translate: '0 12px' },
-            { opacity: 1, translate: '0 0' },
-          ], { duration: 420, easing: 'cubic-bezier(.2,.7,.25,1)' });
-          animations.add(animation);
-          void animation.finished.then(() => animations.delete(animation), () => animations.delete(animation));
-        }
-      }, { rootMargin: '0px 0px -8% 0px', threshold: 0 });
-      for (const section of main.querySelectorAll('section')) {
-        if (section.querySelector('h1') || section.getBoundingClientRect().top < window.innerHeight - 24) continue;
-        observer.observe(section);
-      }
-    };
-    observe();
-    preference.addEventListener('change', observe);
+    if (!reading) return;
 
     const headings = Array.from(main.querySelectorAll<HTMLElement>('[data-reading-section]'));
     const links = Array.from(main.querySelectorAll<HTMLAnchorElement>('[data-section-link]'));
@@ -62,9 +36,6 @@ export function PortfolioMotion({ reading = false, pageKey }: { reading?: boolea
       window.addEventListener('resize', schedule);
     }
     return () => {
-      observer?.disconnect();
-      for (const animation of animations) animation.cancel();
-      preference.removeEventListener('change', observe);
       resize?.disconnect();
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);

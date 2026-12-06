@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { adminDb, sessionDb } from '@/lib/supabase';
 import { studyBody, studyCard, studyFields } from '@/lib/study-fields';
+import { sanitizePortfolioHtml } from '@/lib/portfolio-html';
+import { load } from 'cheerio';
 import { bookingUrl, categories, sectionKeys } from '@/lib/content';
 
 const idSchema = z.uuid();
@@ -13,6 +15,18 @@ type Tab = 'site' | 'studies' | 'media' | 'inquiries';
 
 function done(tab: Tab, status: string, page?: string): never {
   redirect(`/admin?tab=${tab}&status=${status}${page ? `&page=${encodeURIComponent(page)}` : ''}`);
+}
+
+function mediaReferences(html: string) {
+  const $ = load(sanitizePortfolioHtml(html), {}, false);
+  const refs = new Set<string>();
+  $('img[src], a[href], [style*="background-image"]').each((_, element) => {
+    const node = $(element);
+    const source = node.attr('src') ?? node.attr('href') ?? node.attr('style') ?? '';
+    const id = source.match(/(?:^|url\(["']?)\/media\/([a-f0-9-]{36})(?:$|["']?\))/i)?.[1];
+    if (id && idSchema.safeParse(id).success) refs.add(id);
+  });
+  return [...refs];
 }
 
 export async function signOut() {
@@ -29,7 +43,7 @@ export async function savePage(form: FormData) {
   if (requiredSlots[input.data.key]?.some((slot) => !input.data.body.includes(`<!--portfolio:${slot}-->`))) {
     return done('site', 'slots', input.data.key);
   }
-  const result = await db.from('site_pages').update(input.data).eq('key', input.data.key).select('key').single();
+  const result = await db.from('site_pages').update({ ...input.data, media_refs: mediaReferences(input.data.body) }).eq('key', input.data.key).select('key').single();
   done('site', result.error ? 'error' : 'saved', input.data.key);
 }
 
@@ -39,7 +53,7 @@ export async function saveSettings(form: FormData) {
   const resume = String(form.get('resume_id') ?? '');
   if (!url || (resume && !idSchema.safeParse(resume).success)) return done('site', 'invalid', 'settings');
   if (resume) {
-    const result = await db.from('media').select('id').eq('id', resume).eq('mime', 'application/pdf').eq('is_public', true).maybeSingle();
+    const result = await db.from('media').select('id').eq('id', resume).eq('mime', 'application/pdf').or('is_public.eq.true,publish_on_use.eq.true').maybeSingle();
     if (result.error || !result.data) return done('site', 'invalid', 'settings');
   }
   const result = await db.from('site_settings').update({ booking_url: url, resume_id: resume || null }).eq('id', true).select('id').single();
@@ -72,8 +86,10 @@ export async function saveStudy(form: FormData) {
     card: studyCard(input.data.card, input.data, fields.data.image),
     updated_at: new Date().toISOString(),
   };
-  const operation = id ? db.from('case_studies').update(record).eq('id', id) : db.from('case_studies').insert(record);
+  const withMedia = { ...record, media_refs: mediaReferences(record.card + record.body) };
+  const operation = id ? db.from('case_studies').update(withMedia).eq('id', id) : db.from('case_studies').insert(withMedia);
   const result = await operation.select('id').single();
+  if (!id && !result.error) await db.from('cms_drafts').delete().eq('entry_key', 'study:new');
   done('studies', result.error?.code === '23505' ? 'duplicate' : result.error ? 'error' : 'saved');
 }
 
@@ -93,7 +109,7 @@ const signatures: Record<string, (bytes: Buffer) => boolean> = {
   'image/webp': (bytes) => bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP',
 };
 
-async function storeMedia(form: FormData, isPublic: boolean) {
+async function storeMedia(form: FormData, publishOnUse: boolean) {
   const db = await adminDb();
   const file = form.get('file');
   if (!(file instanceof File) || !file.size || file.size > 4000000 || !Object.hasOwn(signatures, file.type)) {
@@ -106,7 +122,7 @@ async function storeMedia(form: FormData, isPublic: boolean) {
   const bucket = db.storage.from('portfolio');
   const uploaded = await bucket.upload(id, bytes, { contentType: file.type, upsert: false });
   if (uploaded.error) return { error: 'Upload failed. Try again.' };
-  const created = await db.from('media').insert({ id, object_path: id, filename, mime: file.type, is_public: isPublic });
+  const created = await db.from('media').insert({ id, object_path: id, filename, mime: file.type, is_public: false, publish_on_use: publishOnUse });
   if (created.error) {
     await bucket.remove([id]);
     return { error: 'Upload failed. Try again.' };
@@ -127,7 +143,7 @@ export async function changeMediaVisibility(form: FormData) {
   const db = await adminDb();
   const id = idSchema.safeParse(form.get('id'));
   if (!id.success || !['public', 'private'].includes(String(form.get('visibility')))) return done('media', 'invalid');
-  const result = await db.from('media').update({ is_public: form.get('visibility') === 'public' }).eq('id', id.data).select('id').single();
+  const result = await db.from('media').update({ is_public: form.get('visibility') === 'public', publish_on_use: false }).eq('id', id.data).select('id').single();
   done('media', result.error ? 'error' : 'saved');
 }
 
@@ -141,4 +157,13 @@ export async function changeInquiry(form: FormData) {
   const operation = status.data === 'delete' ? inquiry.delete() : inquiry.update({ status: status.data });
   const result = await operation.eq('id', id.data).select('id').single();
   done('inquiries', result.error ? 'error' : status.data === 'delete' ? 'deleted' : 'saved');
+}
+
+export async function listMediaForField(pdf: boolean) {
+  const db = await adminDb();
+  const query = db.from('media').select('id,filename,mime').or('is_public.eq.true,publish_on_use.eq.true')
+    .order('created_at', { ascending: false }).limit(100);
+  const { data, error } = await (pdf ? query.eq('mime', 'application/pdf') : query.like('mime', 'image/%'));
+  if (error) throw new Error('Could not load media library.');
+  return data;
 }
