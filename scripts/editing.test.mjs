@@ -77,3 +77,13 @@ test('short project links retain their original lookup aliases', async () => {
   assert.equal(canonicalStudySlug('regional-intelligence-engine'), 'market-intelligence');
   assert.equal(legacyStudySlug('market-intelligence'), 'regional-intelligence-engine');
 });
+
+test('launch case studies expand the original summaries and preserve CMS edits', async () => {
+  const { launchStudyBody } = await import('../lib/launch-studies.ts');
+  const source = '<p>Rapid 7-day registration sprint filling academy training batches at NPR 499.20 average cost per enrolled applicant using modular short-form video ads.</p>';
+  const expanded = launchStudyBody('aaska-glamour-academy', source);
+  assert.match(expanded, /100\+ registrations/);
+  assert.match(expanded, /NPR 499\.20/);
+  assert.equal(launchStudyBody('aaska-glamour-academy', expanded), expanded);
+  assert.equal(launchStudyBody('aaska-glamour-academy', '<p>New CMS copy</p>'), '<p>New CMS copy</p>');
+});

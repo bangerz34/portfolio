@@ -18,6 +18,7 @@ import { History, type Draft, type Revision } from './history';
 import { cardThumbnail, studyFields } from '@/lib/study-fields';
 import { canonicalStudySlug } from '@/lib/study-urls';
 import { plainPortfolioCopy } from '@/lib/portfolio-copy';
+import { launchStudyBody } from '@/lib/launch-studies';
 import { plainMarkup } from '@/lib/plain-markup';
 
 const tabs = { site: 'Site content', studies: 'Case studies', media: 'Media', inquiries: 'Inquiries' };
@@ -49,7 +50,8 @@ function StudyEditor({ study, history, opened }: { study?: Study; history: Await
   const entry = `study:${study?.id ?? 'new'}`;
   const draft = history.drafts.find((candidate) => candidate.entry_key === entry);
   const source = draft?.content;
-  const { legacy, fields } = parseStudyBody(str(source?.body, study?.body ?? ''));
+  const originalBody = launchStudyBody(study?.slug ?? '', study?.body ?? '');
+  const { legacy, fields } = parseStudyBody(launchStudyBody(study?.slug ?? '', str(source?.body, originalBody)));
   let formFields = fields;
   if (typeof source?.study_fields === 'string') {
     try { formFields = studyFields.parse(JSON.parse(source.study_fields)); } catch { /* Keep the saved version. */ }
@@ -76,7 +78,7 @@ function StudyEditor({ study, history, opened }: { study?: Study; history: Await
       <CaseStudyFields initial={formFields} currentThumbnail={cardThumbnail(str(source?.card, study?.card ?? ''))} saved={study ? parseStudyBody(study.body).fields : undefined} />
       {legacy && <details className="rounded-lg border border-outline-variant p-3">
         <summary className="cursor-pointer">Original case study sections</summary>
-        <MarkupEditor name="body" label="Original case study content" initial={plainMarkup(legacy)} context={{ baseline: plainMarkup(parseStudyBody(study?.body ?? '').legacy) }} allowSections />
+        <MarkupEditor name="body" label="Original case study content" initial={plainMarkup(legacy)} context={{ baseline: plainMarkup(parseStudyBody(originalBody).legacy) }} allowSections />
       </details>}
       {study?.card && <details className="rounded-lg border border-outline-variant p-3">
         <summary className="cursor-pointer">Original Work listing card</summary>

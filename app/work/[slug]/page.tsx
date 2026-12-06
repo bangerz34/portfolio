@@ -5,6 +5,7 @@ import { Fragment } from '@/lib/fragment';
 import { pageMetadata, PublicPage } from '@/lib/public-page';
 import { studySections } from '@/lib/study-sections';
 import { canonicalStudySlug } from '@/lib/study-urls';
+import { launchStudyBody } from '@/lib/launch-studies';
 import { plainMarkup } from '@/lib/plain-markup';
 import { CaseGallery } from './case-gallery';
 
@@ -22,7 +23,7 @@ export default async function Detail({ params }: Props) {
   const study = await publishedStudy(canonical);
   if (!study) notFound();
   if (canonical !== slug) permanentRedirect(`/work/${canonical}`);
-  const { body, sections } = studySections(plainMarkup(study.body));
+  const { body, sections } = studySections(plainMarkup(launchStudyBody(study.slug, study.body)));
   const hasOutline = sections.length > 1;
   return <PublicPage reading motionKey={slug}>{({ studies }) => {
     const index = studies.findIndex((item) => item.slug === study.slug);
