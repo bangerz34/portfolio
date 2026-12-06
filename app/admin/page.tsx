@@ -7,6 +7,8 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Portfolio CMS', robots: { index: false, follow: false } };
 
 import { MarkupEditor } from './markup-editor';
+import { CaseStudyFields, ResumeField } from './study-editor';
+import { parseStudyBody } from '@/lib/study-fields';
 
 const tabs = { site: 'Site content', studies: 'Case studies', media: 'Media', inquiries: 'Inquiries' };
 const messages: Record<string, string> = {
@@ -21,6 +23,7 @@ const messages: Record<string, string> = {
 };
 
 function StudyEditor({ study }: { study?: Study }) {
+  const { legacy, fields } = parseStudyBody(study?.body ?? '');
   return <details className="panel">
     <summary className="cursor-pointer text-headline-sm">
       {study ? `${study.title} · ${study.status}` : 'Create case study'}
@@ -29,14 +32,24 @@ function StudyEditor({ study }: { study?: Study }) {
       <input type="hidden" name="id" value={study?.id ?? ''} />
       <div className="grid gap-4 md:grid-cols-2">
         <label className="admin-label">Title<input className="field" name="title" defaultValue={study?.title} required maxLength={180} /></label>
-        <label className="admin-label">URL slug<input className="field" name="slug" defaultValue={study?.slug} required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
-        <label className="admin-label">Categories<input className="field" name="category" defaultValue={study?.category} placeholder="paid-ads content" /></label>
+        <label className="admin-label">URL slug<input className="field" name="slug" defaultValue={study?.slug} placeholder="Generated from title if blank" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
+        <fieldset className="grid gap-1"><legend className="text-sm font-semibold">Categories</legend>
+          {Object.entries({ 'paid-ads': 'Paid Ads', 'seo-aeo': 'SEO / AEO', content: 'Content', automation: 'Automation' }).map(([value, label]) =>
+            <label key={value} className="flex items-center gap-2 text-sm"><input type="checkbox" name="category" value={value}
+              defaultChecked={study?.category.split(' ').includes(value)} />{label}</label>)}
+        </fieldset>
         <label className="admin-label">Display order<input className="field" name="rank" type="number" defaultValue={study?.rank ?? 0} required /></label>
       </div>
-      <p className="text-sm text-on-surface-variant">Categories use spaces between labels. Options are paid-ads, seo-aeo, content and automation.</p>
-      <label className="admin-label">Summary and SEO description<textarea className="field" name="description" defaultValue={study?.description} required maxLength={350} /></label>
-      <MarkupEditor name="body" label="Detail content" initial={study?.body ?? ''} required />
-      <MarkupEditor name="card" label="Custom listing card (optional)" initial={study?.card ?? ''} rows={4} />
+      <label className="admin-label">Description<textarea className="field" name="description" defaultValue={study?.description} required maxLength={350} /></label>
+      <CaseStudyFields initial={fields} />
+      {legacy && <details className="rounded-lg border border-outline-variant p-3">
+        <summary className="cursor-pointer">Original case study sections</summary>
+        <MarkupEditor name="body" label="Original case study content" initial={legacy} />
+      </details>}
+      {study?.card && <details className="rounded-lg border border-outline-variant p-3">
+        <summary className="cursor-pointer">Original Work listing card</summary>
+        <MarkupEditor name="card" label="Listing card content and image" initial={study.card} />
+      </details>}
       <label className="admin-label">Status<select className="field" name="status" defaultValue={study?.status ?? 'draft'}>
         <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
       </select></label>
@@ -61,10 +74,7 @@ async function SiteEditor({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
     <form action={saveSettings} className="panel grid gap-4">
       <h2 className="text-headline-sm">Booking and résumé</h2>
       <label className="admin-label">Cal.com booking URL<input className="field" name="booking_url" type="url" defaultValue={config.booking_url} required /></label>
-      <label className="admin-label">Public résumé<select className="field" name="resume_id" defaultValue={config.resume_id ?? ''}>
-        <option value="">Hide download link</option>
-        {readResult(pdfs.data, pdfs.error).map((pdf) => <option key={pdf.id} value={pdf.id}>{pdf.filename}</option>)}
-      </select></label>
+      <ResumeField current={config.resume_id ?? ''} choices={readResult(pdfs.data, pdfs.error)} />
       <button className="btn justify-self-start">Save settings</button>
     </form>
     {readResult(pages.data, pages.error).map((page) => <details className="panel" key={page.key}>
@@ -73,8 +83,8 @@ async function SiteEditor({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
         <input type="hidden" name="key" value={page.key} />
         <label className="admin-label">Title<input className="field" name="title" defaultValue={page.title} required maxLength={180} /></label>
         <label className="admin-label">SEO description<textarea className="field" name="description" defaultValue={page.description} maxLength={350} /></label>
-        <MarkupEditor name="body" label="Page content" initial={page.body} rows={14} required />
-        <p className="text-sm text-on-surface-variant">Keep the existing classes for the Stitch layout and leave the portfolio markers in place.</p>
+        <MarkupEditor name="body" label="Page content" initial={page.body} />
+        <p className="text-sm text-on-surface-variant">Changes apply to this page when you save. Replace images beside the item you’re editing.</p>
         <button className="btn justify-self-start">Save and publish</button>
       </form>
     </details>)}

@@ -5,7 +5,11 @@ import { submitInquiry } from './actions';
 
 export default function InquiryForm({ categories }: { categories: readonly string[] }) {
   const [result, action, pending] = useActionState(submitInquiry, { sent: false, message: '' });
-  if (result.sent) return <p role="status" className="rounded-lg bg-primary-fixed p-4 text-on-primary-fixed">{result.message}</p>;
+  if (result.sent) return <div className="grid gap-3 rounded-lg bg-primary-fixed p-4 text-on-primary-fixed">
+    <p role="status">{result.message}</p>
+    <p>Open WhatsApp, review the message, and tap Send to reach Saurab directly.</p>
+    <a className="btn justify-self-start" href={result.whatsapp} target="_blank" rel="noreferrer">Send via WhatsApp</a>
+  </div>;
   return <form action={action} className="grid gap-4">
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="admin-label">Full name<input className="field" name="name" autoComplete="name" required minLength={2} maxLength={120} /></label>

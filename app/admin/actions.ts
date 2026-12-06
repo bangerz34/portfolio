@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { adminDb, sessionDb } from '@/lib/supabase';
+import { studyBody, studyCard, studyFields } from '@/lib/study-fields';
 import { bookingUrl, categories, sectionKeys } from '@/lib/content';
 
 const idSchema = z.uuid();
@@ -48,21 +49,27 @@ export async function saveSettings(form: FormData) {
 export async function saveStudy(form: FormData) {
   const db = await adminDb();
   const id = String(form.get('id') ?? '');
+  const formValues = Object.fromEntries(form);
+  const title = String(form.get('title') ?? '');
+  const slug = String(form.get('slug') || title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 100).replace(/-$/, ''));
   const input = z.object({
     slug: z.string().max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
     title: text(180),
     description: text(350),
     category: z.string().max(80).refine((value) => !value || value.split(' ').every((part) => categories.some((category) => category === part))),
     rank: z.coerce.number().int().min(-10000).max(10000),
-    card: z.string().trim().max(30000),
-    body: text(150000),
+    card: z.string().trim().max(30000).default(''),
+    body: z.string().trim().max(150000).default(''),
     status: z.enum(['draft', 'published', 'archived']),
-  }).safeParse(Object.fromEntries(form));
-  if (!input.success || (id && !idSchema.safeParse(id).success)) return done('studies', 'invalid');
-  // Original cards carry a styled CTA. Keep it aligned with slug changes.
+  }).safeParse({ ...formValues, slug, category: form.getAll('category').join(' ') });
+  let raw: unknown;
+  try { raw = JSON.parse(String(form.get('study_fields') ?? '')); } catch { return done('studies', 'invalid'); }
+  const fields = studyFields.safeParse(raw);
+  if (!input.success || !fields.success || (id && !idSchema.safeParse(id).success)) return done('studies', 'invalid');
   const record = {
     ...input.data,
-    card: input.data.card.replace(/href=(["'])\/work\/[a-z0-9-]+\1/g, `href="/work/${input.data.slug}"`),
+    body: studyBody(input.data.body, fields.data),
+    card: studyCard(input.data.card, input.data, fields.data.image),
     updated_at: new Date().toISOString(),
   };
   const operation = id ? db.from('case_studies').update(record).eq('id', id) : db.from('case_studies').insert(record);
@@ -86,25 +93,34 @@ const signatures: Record<string, (bytes: Buffer) => boolean> = {
   'image/webp': (bytes) => bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP',
 };
 
-export async function uploadMedia(form: FormData) {
+async function storeMedia(form: FormData, isPublic: boolean) {
   const db = await adminDb();
   const file = form.get('file');
   if (!(file instanceof File) || !file.size || file.size > 4000000 || !Object.hasOwn(signatures, file.type)) {
-    return done('media', 'invalid-file');
+    return { error: 'Choose a JPEG, PNG, WebP, GIF or PDF file up to 4 MB.' };
   }
   const bytes = Buffer.from(await file.arrayBuffer());
-  if (!signatures[file.type](bytes)) return done('media', 'invalid-file');
+  if (!signatures[file.type](bytes)) return { error: 'Choose a JPEG, PNG, WebP, GIF or PDF file up to 4 MB.' };
   const id = randomUUID();
   const filename = file.name.replace(/[^a-zA-Z0-9. _-]+/g, '_').slice(0, 180) || 'download';
   const bucket = db.storage.from('portfolio');
   const uploaded = await bucket.upload(id, bytes, { contentType: file.type, upsert: false });
-  if (uploaded.error) return done('media', 'error');
-  const created = await db.from('media').insert({ id, object_path: id, filename, mime: file.type });
+  if (uploaded.error) return { error: 'Upload failed. Try again.' };
+  const created = await db.from('media').insert({ id, object_path: id, filename, mime: file.type, is_public: isPublic });
   if (created.error) {
     await bucket.remove([id]);
-    return done('media', 'error');
+    return { error: 'Upload failed. Try again.' };
   }
-  done('media', 'uploaded');
+  return { id, url: `/media/${id}` };
+}
+
+export async function uploadMedia(form: FormData) {
+  const result = await storeMedia(form, false);
+  done('media', result.id ? 'uploaded' : 'invalid-file');
+}
+
+export async function uploadInlineMedia(form: FormData) {
+  return storeMedia(form, true);
 }
 
 export async function changeMediaVisibility(form: FormData) {

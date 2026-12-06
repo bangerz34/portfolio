@@ -5,8 +5,9 @@ import { headers } from 'next/headers';
 import { z } from 'zod';
 import { inquiryCategories } from '@/lib/content';
 import { inquiryDb } from '@/lib/supabase';
+import { inquiryWhatsAppUrl } from '@/lib/whatsapp';
 
-export type InquiryResult = { sent: boolean; message: string };
+export type InquiryResult = { sent: boolean; message: string; whatsapp?: string };
 
 const fields = z.object({
   name: z.string().trim().min(2).max(120),
@@ -31,7 +32,7 @@ export async function submitInquiry(_previous: InquiryResult, form: FormData): P
     });
     if (error) throw error;
     return data
-      ? { sent: true, message: 'Your inquiry was received.' }
+      ? { sent: true, message: 'Your inquiry was saved.', whatsapp: inquiryWhatsAppUrl(values.data) }
       : { sent: false, message: 'Too many inquiries. Try again in 15 minutes.' };
   } catch {
     return { sent: false, message: 'The inquiry could not be sent. Please try again or use the email link.' };
