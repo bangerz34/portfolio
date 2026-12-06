@@ -7,6 +7,7 @@ import { adminDb, sessionDb } from '@/lib/supabase';
 import { studyBody, studyCard, studyFields } from '@/lib/study-fields';
 import { sanitizePortfolioHtml } from '@/lib/portfolio-html';
 import { load } from 'cheerio';
+import { canonicalStudySlug, legacyStudySlug } from '@/lib/study-urls';
 import { bookingUrl, categories, sectionKeys } from '@/lib/content';
 
 const idSchema = z.uuid();
@@ -65,7 +66,7 @@ export async function saveStudy(form: FormData) {
   const id = String(form.get('id') ?? '');
   const formValues = Object.fromEntries(form);
   const title = String(form.get('title') ?? '');
-  const slug = String(form.get('slug') || title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 100).replace(/-$/, ''));
+  const slug = canonicalStudySlug(String(form.get('slug') || title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 100).replace(/-$/, '')));
   const input = z.object({
     slug: z.string().max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
     title: text(180),
@@ -80,10 +81,15 @@ export async function saveStudy(form: FormData) {
   try { raw = JSON.parse(String(form.get('study_fields') ?? '')); } catch { return done('studies', 'invalid'); }
   const fields = studyFields.safeParse(raw);
   if (!input.success || !fields.success || (id && !idSchema.safeParse(id).success)) return done('studies', 'invalid');
+  const legacySlug = legacyStudySlug(slug);
+  if (legacySlug) {
+    const matching = await db.from('case_studies').select('id').eq('slug', legacySlug).maybeSingle();
+    if (matching.error || (matching.data && matching.data.id !== id)) return done('studies', matching.error ? 'error' : 'duplicate');
+  }
   const record = {
     ...input.data,
     body: studyBody(input.data.body, fields.data),
-    card: studyCard(input.data.card, input.data, fields.data.image),
+    card: studyCard(input.data.card, input.data, fields.data.thumbnail, fields.data.thumbnailPosition),
     updated_at: new Date().toISOString(),
   };
   const withMedia = { ...record, media_refs: mediaReferences(record.card + record.body) };

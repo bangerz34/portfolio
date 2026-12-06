@@ -106,3 +106,16 @@
     translate: 0 1px;
   }
 }
+
+.portfolio-public .portfolio-project-card {
+  border: 1px solid #c1c6d680;
+  background-color: #fff;
+}
+
+.portfolio-public .portfolio-project-card :is(h2, h3) a:hover {
+  color: var(--hover-accent);
+}
+
+.portfolio-public .portfolio-project-card .portfolio-project-image {
+  background-color: #e8effa;
+}

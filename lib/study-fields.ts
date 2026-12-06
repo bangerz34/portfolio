@@ -14,7 +14,7 @@ const rich = z.string().max(20000).transform((value) => sanitize(value, {
 }));
 
 export const studyFields = z.object({
-  image: url, stats: z.array(simple).max(3), client: simple, industry: simple, duration: simple, services: simple,
+  image: url, thumbnail: url.optional(), thumbnailPosition: z.enum(['center','top','bottom','left','right']).optional(), stats: z.array(simple).max(3), client: simple, industry: simple, duration: simple, services: simple,
   challenge: rich, solution: rich,
   images: z.array(z.object({ url, alt: simple })).max(12),
   reels: z.array(url).max(12),
@@ -42,27 +42,38 @@ export function parseStudyBody(body: string) {
 
 export function studyBody(legacy: string, data: StudyFields) {
   const content = renderStudyContent(data);
-  if (!content) return legacy;
+  if (!content && data.thumbnail === undefined && data.thumbnailPosition === undefined) return legacy;
   const metadata = Buffer.from(JSON.stringify(data)).toString('base64url');
   return `${legacy}<!--study-fields:${metadata}-->${content}`;
 }
 
-export function studyCard(source: string, entry: { slug: string; title: string; description: string }, image: string) {
+export function cardThumbnail(source: string) {
+  const $ = load(source, {}, false);
+  return $('img').first().attr('src') ?? $('[style*="background-image"]').first().attr('style')?.match(/url\(["']?(.*?)["']?\)/)?.[1] ?? '';
+}
+
+export function studyCard(source: string, entry: { slug: string; title: string; description: string }, image?: string,
+  position: NonNullable<StudyFields['thumbnailPosition']> = 'center') {
   if (!source && !image) return '';
   const $ = load(source || '<article class="panel md:col-span-6"><div class="showcase"></div><h2 class="text-headline-sm"></h2><p class="mt-2"></p><a class="mt-3 inline-block text-primary" href="/work/placeholder">View case study</a></article>', {}, false);
   $('h2,h3').first().text(entry.title);
   $('p').first().text(entry.description);
   $('a[href^="/work/"]').attr('href', `/work/${entry.slug}`);
-  if (!image) {
-    $('img[data-study-showcase]').remove();
-    $('[data-showcase-background]').attr('style', 'background-image: none');
-  } else {
+  if (image !== undefined) {
     const background = $('[style*="background-image"],[data-showcase-background]').first();
     const photo = $('img').first();
-    if (background.length) background.attr('data-showcase-background', '').attr('style', `background-image: url("${image}")`);
-    else if (photo.length) photo.attr({ src: image, 'data-study-showcase': '' });
-    else {
-      $('.showcase').first().append($('<img>').attr({ src: image, alt: '', 'data-study-showcase': '', class: 'mb-4 w-full rounded-xl object-cover' }));
+    if (background.length) background.attr('data-showcase-background', '').attr('style',
+      image ? `background-image: url("${image}"); background-position: ${position}` : 'background-image: none');
+    else if (photo.length && image) photo.attr({ src: image, style: `object-position: ${position}`, 'data-study-showcase': '' });
+    else if (photo.length) photo.remove();
+    else if (image) {
+      const target = $('.showcase').first();
+      const thumbnail = $('<img>').attr({
+        src: image, alt: '', 'data-study-showcase': '', class: 'mb-4 aspect-video w-full rounded-xl object-cover',
+        style: `object-position: ${position}`,
+      });
+      if (target.length) target.append(thumbnail);
+      else $.root().children().first().prepend(thumbnail);
     }
   }
   return $.html();

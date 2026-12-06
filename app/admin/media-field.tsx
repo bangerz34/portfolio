@@ -3,8 +3,8 @@
 import { useId, useRef, useState, type ChangeEvent } from 'react';
 import { listMediaForField, uploadInlineMedia } from './actions';
 
-export function MediaField({ label, value, onChange, pdf = false }: {
-  label: string; value: string; onChange: (value: string) => void; pdf?: boolean;
+export function MediaField({ label, value, onChange, pdf = false, crop }: {
+  label: string; value: string; onChange: (value: string) => void; pdf?: boolean; crop?: 'center' | 'top' | 'bottom' | 'left' | 'right';
 }) {
   const id = useId();
   const [busy, setBusy] = useState(false);
@@ -52,7 +52,7 @@ export function MediaField({ label, value, onChange, pdf = false }: {
     <p className="text-sm font-semibold">{label}</p>
     {preview && (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={value} alt="" className="max-h-40 w-full rounded object-contain" />
+      <img src={value} alt="" className={crop ? "aspect-video w-full rounded object-cover" : "max-h-40 w-full rounded object-contain"} style={crop ? { objectPosition: crop } : undefined} />
     )}
     <div className="flex flex-wrap items-center gap-3">
       <label htmlFor={id} className="cursor-pointer rounded border border-outline-variant px-3 py-1 text-sm">

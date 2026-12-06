@@ -15,7 +15,10 @@ import { whatsappUrl } from '@/lib/whatsapp';
 import { homeWorkMarkup, projectCards, workPageMarkup } from '@/lib/portfolio-work';
 import { DraftStatus } from './draft-editor';
 import { History, type Draft, type Revision } from './history';
-import { studyFields } from '@/lib/study-fields';
+import { cardThumbnail, studyFields } from '@/lib/study-fields';
+import { canonicalStudySlug } from '@/lib/study-urls';
+import { plainPortfolioCopy } from '@/lib/portfolio-copy';
+import { plainMarkup } from '@/lib/plain-markup';
 
 const tabs = { site: 'Site content', studies: 'Case studies', media: 'Media', inquiries: 'Inquiries' };
 const messages: Record<string, string> = {
@@ -60,8 +63,8 @@ function StudyEditor({ study, history, opened }: { study?: Study; history: Await
       <input type="hidden" name="id" value={study?.id ?? ''} />
       {history.ready && <DraftStatus entry={entry} saved={Boolean(draft)} />}
       <div className="grid gap-4 md:grid-cols-2">
-        <label className="admin-label">Title<input className="field" name="title" defaultValue={str(source?.title, study?.title ?? '')} required maxLength={180} /></label>
-        <label className="admin-label">URL slug<input className="field" name="slug" defaultValue={str(source?.slug, study?.slug ?? '')} placeholder="Generated from title if blank" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
+        <label className="admin-label">Title<input className="field" name="title" defaultValue={plainPortfolioCopy(str(source?.title, study?.title ?? ''))} required maxLength={180} /></label>
+        <label className="admin-label">Page URL name<input className="field" name="slug" defaultValue={canonicalStudySlug(str(source?.slug, study?.slug ?? ''))} placeholder="Generated from title if blank" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
         <fieldset className="grid gap-1"><legend className="text-sm font-semibold">Categories</legend>
           {Object.entries({ 'paid-ads': 'Paid Ads', 'seo-aeo': 'SEO / AEO', content: 'Content', automation: 'Automation' }).map(([value, label]) =>
             <label key={value} className="flex items-center gap-2 text-sm"><input type="checkbox" name="category" value={value}
@@ -69,15 +72,15 @@ function StudyEditor({ study, history, opened }: { study?: Study; history: Await
         </fieldset>
         <label className="admin-label">Display order<input className="field" name="rank" type="number" defaultValue={str(source?.rank, String(typeof source?.rank === 'number' ? source.rank : study?.rank ?? 0))} required /></label>
       </div>
-      <label className="admin-label">Description<textarea className="field" name="description" defaultValue={str(source?.description, study?.description ?? '')} required maxLength={350} /></label>
-      <CaseStudyFields initial={formFields} saved={study ? parseStudyBody(study.body).fields : undefined} />
+      <label className="admin-label">Description<textarea className="field" name="description" defaultValue={plainPortfolioCopy(str(source?.description, study?.description ?? ''))} required maxLength={350} /></label>
+      <CaseStudyFields initial={formFields} currentThumbnail={cardThumbnail(str(source?.card, study?.card ?? ''))} saved={study ? parseStudyBody(study.body).fields : undefined} />
       {legacy && <details className="rounded-lg border border-outline-variant p-3">
         <summary className="cursor-pointer">Original case study sections</summary>
-        <MarkupEditor name="body" label="Original case study content" initial={legacy} context={{ baseline: parseStudyBody(study?.body ?? '').legacy }} allowSections />
+        <MarkupEditor name="body" label="Original case study content" initial={plainMarkup(legacy)} context={{ baseline: plainMarkup(parseStudyBody(study?.body ?? '').legacy) }} allowSections />
       </details>}
       {study?.card && <details className="rounded-lg border border-outline-variant p-3">
         <summary className="cursor-pointer">Original Work listing card</summary>
-        <MarkupEditor name="card" label="Listing card content and image" initial={str(source?.card, study.card)} context={{ baseline: study.card }} />
+        <MarkupEditor name="card" label="Listing card content and image" initial={plainMarkup(str(source?.card, study.card))} context={{ baseline: plainMarkup(study.card) }} />
       </details>}
       <label className="admin-label">Status<select className="field" name="status" defaultValue={str(source?.status, study?.status ?? 'draft')}>
         <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
@@ -110,7 +113,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
   const draft = history?.drafts[0];
   const editable = str(draft?.content.body, page?.body ?? '');
   const pageTemplate = active === 'home' ? homeWorkMarkup : active === 'work' ? workPageMarkup : (body: string) => body;
-  const editableBody = pageTemplate(editable);
+  const editableBody = plainMarkup(pageTemplate(editable));
   const header = pageList.find(({ key }) => key === 'header')?.body;
   const footer = pageList.find(({ key }) => key === 'footer')?.body;
   const home = pageList.find(({ key }) => key === 'home')?.body;
@@ -148,7 +151,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
           <button className="btn">Save and publish</button>
         </div>
         <MarkupEditor name="body" label="Edit the page" initial={editableBody} allowSections={!position} context={{
-          baseline: pageTemplate(page.body),
+          baseline: plainMarkup(pageTemplate(page.body)),
           header, footer, page: home, position, slots, published: active === 'work' || active === 'contact' ? `/${active}` : '/',
         }} />
         <details className="rounded-lg border border-outline-variant p-3">

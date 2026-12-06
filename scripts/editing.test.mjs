@@ -58,3 +58,22 @@ test('Home removes the old static work cards and keeps the shared project slot',
   assert.equal(homeWorkMarkup(output), output);
   assert.match(projectCards([{ slug: 'current', title: 'A & B', description: 'Current project', card: '' }]), /href="\/work\/current">A &amp; B/);
 });
+
+test('the work thumbnail is independent of the case study hero', () => {
+  const project = { slug: 'client', title: 'Client', description: 'Project summary' };
+  const fields = studyFields.parse({ ...emptyStudyFields, image: 'https://example.com/hero.jpg', thumbnail: 'https://example.com/thumb.jpg' });
+  const detail = studyBody('', fields);
+  const card = studyCard('', project, fields.thumbnail, 'top');
+  assert.match(detail, /hero\.jpg/);
+  assert.doesNotMatch(detail, /thumb\.jpg/);
+  assert.match(card, /thumb\.jpg/);
+  assert.doesNotMatch(card, /hero\.jpg/);
+  assert.equal(parseStudyBody(detail).fields.thumbnail, fields.thumbnail);
+});
+
+test('short project links retain their original lookup aliases', async () => {
+  const { canonicalStudySlug, legacyStudySlug } = await import('../lib/study-urls.ts');
+  assert.equal(canonicalStudySlug('kavach-gears'), 'kavach-gears');
+  assert.equal(canonicalStudySlug('regional-intelligence-engine'), 'market-intelligence');
+  assert.equal(legacyStudySlug('market-intelligence'), 'regional-intelligence-engine');
+});

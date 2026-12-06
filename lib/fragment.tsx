@@ -3,6 +3,7 @@ import parse, { attributesToProps, domToReact, Element, type DOMNode, type HTMLR
 import { sanitizePortfolioHtml } from './portfolio-html';
 import type { ImgHTMLAttributes, ReactNode } from 'react';
 import Link from 'next/link';
+import { plainMarkup } from './plain-markup';
 
 function hasLinkParent(node: Element) {
   for (let parent = node.parent; parent instanceof Element; parent = parent.parent) {
@@ -64,5 +65,5 @@ export function Fragment({
     },
   };
   const markup = html.replace(/<!--portfolio:([a-z-]+)-->/g, '<span data-slot="$1"></span>');
-  return <>{parse(sanitizePortfolioHtml(markup), options)}</>;
+  return <>{parse(sanitizePortfolioHtml(plainMarkup(markup)), options)}</>;
 }

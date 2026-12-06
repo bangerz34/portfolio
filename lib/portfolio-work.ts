@@ -1,4 +1,5 @@
 import { load } from 'cheerio';
+import { canonicalStudySlug } from './study-urls.ts';
 import type { Study } from './content';
 
 const slot = '<!--portfolio:case-studies-->';
@@ -20,9 +21,19 @@ export function homeWorkMarkup(body: string) {
 export function projectCards(studies: Pick<Study, 'slug' | 'title' | 'description' | 'card'>[]) {
   if (!studies.length) return '<div class="panel md:col-span-12"><p>No case studies are published yet.</p><a class="mt-3 inline-block font-semibold text-primary" href="/contact">Talk about your project →</a></div>';
   return studies.map((study) => {
-    if (study.card) return study.card;
-    const $ = load('<article class="case-study-card panel md:col-span-6"><h3 class="text-headline-sm"><a></a></h3><p class="mt-2"></p></article>', {}, false);
-    $('a').attr('href', `/work/${study.slug}`).text(study.title);
+    const path = `/work/${canonicalStudySlug(study.slug)}`;
+    if (study.card) {
+      const $ = load(study.card, {}, false);
+      const card = $.root().children().first();
+      card.addClass('case-study-card portfolio-project-card');
+      $('.showcase, [data-alt][style*="background-image"]').first().addClass('portfolio-project-image');
+      const heading = card.find('h2,h3').first();
+      if (!heading.find('a').length) heading.wrapInner($('<a>').attr('href', path));
+      card.find('a[href^="/work/"]').attr('href', path);
+      return $.html();
+    }
+    const $ = load('<article class="case-study-card portfolio-project-card panel md:col-span-6"><h3 class="text-headline-sm"><a></a></h3><p class="mt-2"></p></article>', {}, false);
+    $('a').attr('href', path).text(study.title);
     $('p').text(study.description);
     return $.html();
   }).join('');

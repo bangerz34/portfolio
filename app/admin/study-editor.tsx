@@ -32,7 +32,7 @@ function RichText({ label, value, onChange }: { label: string; value: string; on
   </div>;
 }
 
-export function CaseStudyFields({ initial, saved }: { initial: StudyFields; saved?: StudyFields }) {
+export function CaseStudyFields({ initial, saved, currentThumbnail }: { initial: StudyFields; saved?: StudyFields; currentThumbnail: string }) {
   const [data, setData] = useState(initial);
   const [showSaved, setShowSaved] = useState(false);
   function update<Key extends keyof StudyFields>(key: Key, value: StudyFields[Key]) {
@@ -50,7 +50,19 @@ export function CaseStudyFields({ initial, saved }: { initial: StudyFields; save
   return <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
     <div className="grid min-w-0 gap-5">
     <input type="hidden" name="study_fields" value={JSON.stringify(data)} />
-    <MediaField label="Project / showcase image" value={data.image} onChange={(value) => update('image', value)} />
+    <div className="rounded-xl border border-outline-variant p-3">
+      <p className="mb-2 text-sm text-on-surface-variant">Shown on the Home and Work cards.</p>
+      <MediaField label="Client thumbnail" value={data.thumbnail ?? currentThumbnail} crop={data.thumbnailPosition ?? 'center'} onChange={(value) => update('thumbnail', value)} />
+      {(data.thumbnail ?? currentThumbnail) && <label className="admin-label mt-3">Thumbnail crop
+        <select className="field" value={data.thumbnailPosition ?? 'center'} onChange={(event) => {
+          const position = event.target.value as StudyFields['thumbnailPosition'];
+          setData((current) => ({ ...current, thumbnail: current.thumbnail ?? currentThumbnail, thumbnailPosition: position }));
+        }}>
+          {(['center','top','bottom','left','right'] as const).map((point) => <option key={point}>{point}</option>)}
+        </select>
+      </label>}
+    </div>
+    <MediaField label="Case study hero image" value={data.image} onChange={(value) => update('image', value)} />
     {title('Key stats')}
     <div className="grid gap-3 md:grid-cols-3">
       {data.stats.map((stat,index) => <div key={index}>{input(`Stat ${index + 1}`, stat, (value) =>

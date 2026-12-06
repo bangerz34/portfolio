@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { legacyStudySlug } from './study-urls';
 import { configured, publicDb } from './supabase';
 
 export const siteUrl = process.env.SITE_URL || 'https://saurab.connectifisolutions.com.np';
@@ -48,10 +49,16 @@ export const publicContent = cache(async () => {
 
 export const publishedStudy = cache(async (slug: string) => {
   if (!configured()) return null;
-  const { data, error } = await publicDb().from('case_studies').select().eq('slug', slug)
+  const db = publicDb();
+  const lookup = (value: string) => db.from('case_studies').select().eq('slug', value)
     .eq('status', 'published').maybeSingle<Study>();
-  if (error) throw new Error('Could not load case study.');
-  return data;
+  const exact = await lookup(slug);
+  if (exact.error) throw new Error('Could not load case study.');
+  const old = legacyStudySlug(slug);
+  if (exact.data || !old) return exact.data;
+  const fallback = await lookup(old);
+  if (fallback.error) throw new Error('Could not load case study.');
+  return fallback.data;
 });
 
 export function bookingUrl(value: string) {
