@@ -1,0 +1,108 @@
+.portfolio-public {
+  --hover-accent: #0059b5;
+  --hover-light: #78b2ff;
+  --hover-button-shadow: 0 8px 20px -10px #003c778f;
+  --hover-card-shadow: 0 14px 32px -22px #23497996, 0 0 0 1px #0059b530;
+}
+
+/* Keep heading accents outside the text so multi-line titles never reflow. */
+.portfolio-public main :is(h1, h2, h3, h4) {
+  position: relative;
+}
+
+.portfolio-public main :is(h1, h2, h3, h4)::after {
+  content: "";
+  position: absolute;
+  inset: auto auto -.19em 0;
+  width: min(3.25rem, 100%);
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--hover-accent), var(--hover-light));
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(.25);
+  transform-origin: left;
+}
+
+.portfolio-public main h1::after { width: min(5.25rem, 100%); height: 3px; }
+
+@media (hover: hover) {
+  .portfolio-public main :is(h1, h2, h3, h4):hover::after {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.portfolio-public :is(.btn, .work-filter, .study-outline-link, a.rounded-full, .case-photo-button,
+  .case-lightbox-close, .case-lightbox-navigation button, button:not([disabled])):focus-visible {
+  box-shadow: var(--hover-button-shadow);
+}
+
+.portfolio-public main :is(.case-study-card, .panel, .portfolio-next,
+  :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-surface-container-low, .bg-surface-container-lowest)):focus-within {
+  box-shadow: var(--hover-card-shadow);
+}
+
+@media (hover: hover) {
+  .portfolio-public :is(.btn, .work-filter, .study-outline-link, a.rounded-full,
+    .case-photo-button, .case-lightbox-close, .case-lightbox-navigation button):not(:disabled):hover,
+  .portfolio-public button:not(:disabled):hover {
+    box-shadow: var(--hover-button-shadow);
+  }
+
+  .portfolio-public main :is(.case-study-card, .panel, .portfolio-next,
+    :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-surface-container-low, .bg-surface-container-lowest)):hover {
+    box-shadow: var(--hover-card-shadow);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portfolio-public main :is(h1, h2, h3, h4)::after {
+    transition: opacity 170ms ease, transform 320ms var(--portfolio-ease);
+  }
+
+  .portfolio-public :is(.btn, .work-filter, .study-outline-link, a.rounded-full, .case-photo-button,
+    .case-lightbox-close, .case-lightbox-navigation button, button:not([disabled])) {
+    transition: translate 240ms var(--portfolio-ease), scale 200ms var(--portfolio-ease),
+      color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 240ms ease;
+  }
+
+  .portfolio-public :is(a, button) > .material-symbols-outlined {
+    transition: translate 240ms var(--portfolio-ease);
+  }
+
+  .portfolio-public main :is(.case-study-card, .panel, .portfolio-next,
+    :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-surface-container-low, .bg-surface-container-lowest)) {
+    transition: translate 300ms var(--portfolio-ease), box-shadow 280ms ease, background-color 220ms ease, border-color 220ms ease;
+  }
+
+  .portfolio-public :is(.btn, .work-filter, a.rounded-full, button:not([disabled])):active {
+    translate: 0 1px;
+    scale: .98;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .portfolio-public :is(.btn, .work-filter, .study-outline-link, a.rounded-full,
+    .case-photo-button, .case-lightbox-close, .case-lightbox-navigation button):not(:disabled):hover,
+  .portfolio-public button:not(:disabled):hover {
+    translate: 0 -2px;
+  }
+
+  .portfolio-public :is(a, button):hover > .material-symbols-outlined {
+    translate: 2px 0;
+  }
+
+  /* Leave nested boxes steady while one of their inner cards is the hover target. */
+  .portfolio-public main :is(.case-study-card, .panel, .portfolio-next,
+    :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-surface-container-low, .bg-surface-container-lowest)):hover:not(
+      :has(:is(.case-study-card, .panel,
+        :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-surface-container-low, .bg-surface-container-lowest)):hover)
+    ) {
+    translate: 0 -3px;
+  }
+
+  .portfolio-public :is(.btn, .work-filter, a.rounded-full, button:not([disabled])):hover:active {
+    translate: 0 1px;
+  }
+}

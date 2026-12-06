@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/content';
 import './generated.css';
+import './portfolio-hover.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

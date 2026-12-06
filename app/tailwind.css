@@ -72,23 +72,7 @@
   .portfolio-public main h1, .work-results, .inquiry-feedback {
     animation: portfolio-entrance 420ms var(--portfolio-ease) both;
   }
-  .portfolio-public .btn, .portfolio-public main a.rounded-full, .portfolio-public > header a.rounded-full,
-  .portfolio-next, .work-filter, .portfolio-public main .case-study-card {
-    transition: translate 180ms var(--portfolio-ease), background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-  }
-  .portfolio-public main .case-study-card:focus-within { translate: 0 -3px; }
-  .portfolio-public .btn:active, .portfolio-public main a.rounded-full:active, .work-filter:active {
-    translate: 0 1px;
-  }
   .inquiry-spinner { animation: portfolio-spinner 800ms linear infinite; }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .portfolio-public .btn:hover, .portfolio-public main a.rounded-full:hover, .portfolio-public > header a.rounded-full:hover {
-    translate: 0 -2px;
-    box-shadow: 0 6px 18px -10px #0059b5a6;
-  }
-  .portfolio-public .case-study-card:hover, .portfolio-next:hover { translate: 0 -3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
