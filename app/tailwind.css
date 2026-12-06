@@ -19,3 +19,82 @@
 .study-copy ol { list-style: decimal; padding-inline-start: 1.25rem; }
 .study-copy h3 { font-size: 1.125rem; font-weight: 600; }
 .study-copy blockquote { border-inline-start: 2px solid currentColor; padding-inline-start: .75rem; }
+
+.portfolio-public {
+  --portfolio-ease: cubic-bezier(.2, .7, .25, 1);
+}
+
+.portfolio-public :focus-visible {
+  outline: 2px solid #0059b5;
+  outline-offset: 4px;
+}
+
+#portfolio-content { scroll-margin-top: 4rem; }
+#portfolio-content:focus { outline: none; }
+[data-reading-section] { scroll-margin-top: 6rem; }
+
+.portfolio-public > header nav a[aria-current="page"] {
+  color: #0059b5;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.portfolio-public .study-outline { margin-inline: max(1.25rem, calc((100% - 1150px) / 2)); }
+.study-outline-link:hover, .study-outline-link[aria-current="location"] {
+  background-color: #d7e2ff;
+  color: #001b3f;
+}
+.study-outline-link[aria-current="location"] { font-weight: 650; }
+
+.portfolio-next {
+  display: grid;
+  gap: .25rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid #c1c6d6;
+  background: #fff;
+  color: #0059b5;
+}
+.portfolio-next span { font-size: .8125rem; }
+.portfolio-next:hover, .portfolio-next:focus-visible { border-color: #0071e3; background: #f2f6ff; }
+
+.contact-field:focus-within { color: #0059b5; }
+.portfolio-public button:disabled { cursor: wait; opacity: .7; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes portfolio-entrance {
+    from { opacity: .5; translate: 0 12px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+  @keyframes portfolio-spinner { to { rotate: 360deg; } }
+
+  .portfolio-public main h1, .work-results, .inquiry-feedback {
+    animation: portfolio-entrance 420ms var(--portfolio-ease) both;
+  }
+  .portfolio-public .btn, .portfolio-public main a.rounded-full, .portfolio-public > header a.rounded-full,
+  .portfolio-next, .work-filter, .portfolio-public main .case-study-card {
+    transition: translate 180ms var(--portfolio-ease), background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+  .portfolio-public main .case-study-card:focus-within { translate: 0 -3px; }
+  .portfolio-public .btn:active, .portfolio-public main a.rounded-full:active, .work-filter:active {
+    translate: 0 1px;
+  }
+  .inquiry-spinner { animation: portfolio-spinner 800ms linear infinite; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .portfolio-public .btn:hover, .portfolio-public main a.rounded-full:hover, .portfolio-public > header a.rounded-full:hover {
+    translate: 0 -2px;
+    box-shadow: 0 6px 18px -10px #0059b5a6;
+  }
+  .portfolio-public .case-study-card:hover, .portfolio-next:hover { translate: 0 -3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .portfolio-public *, .portfolio-public *::before, .portfolio-public *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -38,3 +38,12 @@ test('the preview keeps field targets while dropping unsafe draft markup', async
   const markup = sanitizePortfolioHtml('<h1 data-editor-field="0 1" onclick="bad()">Draft</h1><script>bad()</script><iframe src="https://example.com"></iframe><a href="javascript:bad()">Link</a>');
   assert.equal(markup, '<h1 data-editor-field="0 1">Draft</h1><a>Link</a>');
 });
+
+test('long case studies receive stable, unique section anchors', async () => {
+  const { studySections } = await import('../lib/study-sections.ts');
+  const source = '<div id="section-results"></div><h2>Results</h2><h2>Results</h2><h2 id="overview">Overview</h2>';
+  const { body, sections } = studySections(source);
+  assert.deepEqual(sections.map(({ id }) => id), ['section-results-2', 'section-results-3', 'overview']);
+  assert.match(body, /data-reading-section/);
+  assert.deepEqual(studySections(body).sections, sections);
+});

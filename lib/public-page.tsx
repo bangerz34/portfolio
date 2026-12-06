@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { publicContent, type SitePage } from './content';
 import { Fragment } from './fragment';
+import { PortfolioMotion } from '@/app/portfolio-motion';
 
 export function pageMetadata(page: Pick<SitePage, 'title' | 'description'> | undefined, path: string): Metadata {
   if (!page) return { robots: { index: false, follow: false } };
@@ -14,9 +15,11 @@ export function pageMetadata(page: Pick<SitePage, 'title' | 'description'> | und
 }
 
 export async function PublicPage({
-  section, children,
+  section, children, reading = false, motionKey,
 }: {
   section?: string;
+  reading?: boolean;
+  motionKey?: string;
   children: (content: NonNullable<Awaited<ReturnType<typeof publicContent>>>) => React.ReactNode;
 }) {
   const content = await publicContent();
@@ -25,9 +28,13 @@ export async function PublicPage({
   }
   if (section && !content.pages[section]) notFound();
   const hideResume = !content.settings.resume_id;
-  return <>
-    <Fragment html={content.pages.header?.body ?? ''} hideResume={hideResume} />
-    <main className="min-h-[60vh] w-full pt-16">{children(content)}</main>
+  const currentPage = section === 'home' ? '/' : `/${section ?? 'work'}`;
+  return <div className="portfolio-public">
+    <a className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-2 focus:z-[60] focus:rounded focus:bg-white focus:p-2"
+      href="#portfolio-content">Skip to content</a>
+    <Fragment html={content.pages.header?.body ?? ''} hideResume={hideResume} currentPage={currentPage} />
+    <PortfolioMotion pageKey={motionKey ?? currentPage} reading={reading} />
+    <main id="portfolio-content" tabIndex={-1} className="min-h-[60vh] w-full pt-16">{children(content)}</main>
     <Fragment html={content.pages.footer?.body ?? ''} hideResume={hideResume} />
-  </>;
+  </div>;
 }

@@ -3,7 +3,7 @@ import sanitize from 'sanitize-html';
 const policy: sanitize.IOptions = {
   allowedTags: [...new Set([...sanitize.defaults.allowedTags, 'img', 'figure', 'figcaption', 'button', 'details', 'summary'])],
   allowedAttributes: {
-    '*': ['class', 'id', 'title', 'style', 'aria-*', 'data-category', 'data-filter', 'data-slot', 'data-editor-field', 'hidden'],
+    '*': ['class', 'id', 'title', 'style', 'aria-*', 'data-category', 'data-filter', 'data-slot', 'data-editor-field', 'data-reading-section', 'hidden'],
     a: ['href'],
     img: ['src', 'alt', 'width', 'height', 'loading'],
     button: ['type'],
