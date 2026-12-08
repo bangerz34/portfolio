@@ -1,0 +1,68 @@
+:root {color-scheme:light;
+  --canvas: 255 255 255;
+  --section: 248 246 255;
+  --card: 245 243 255;
+  --wash: 237 233 254;
+  --accent: 124 58 237;
+  --accent-soft: 167 139 250;
+  --ink: 24 21 38;
+  --muted: 104 97 120;
+  --line: 229 223 242;
+  --action: 105 48 203;
+  --white: 255 255 255;
+  --error: 170 24 48;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --canvas: 16 13 24;
+  --section: 21 17 31;
+  --card: 25 21 37;
+  --wash: 43 35 64;
+  --accent: 167 139 250;
+  --accent-soft: 196 181 253;
+  --ink: 245 243 255;
+  --muted: 184 177 202;
+  --line: 48 40 63;
+  --action: 102 48 170;
+  --white: 255 255 255;
+  --error: 255 180 185;
+}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --canvas: 16 13 24;
+  --section: 21 17 31;
+  --card: 25 21 37;
+  --wash: 43 35 64;
+  --accent: 167 139 250;
+  --accent-soft: 196 181 253;
+  --ink: 245 243 255;
+  --muted: 184 177 202;
+  --line: 48 40 63;
+  --action: 102 48 170;
+  --white: 255 255 255;
+  --error: 255 180 185;
+}
+.theme-choice {display:flex;align-items:center;justify-content:center;gap:.75rem;padding:1rem;color:rgb(var(--muted));background:rgb(var(--canvas));font-size:.875rem}
+.theme-choice select {background-color:rgb(var(--card));color:rgb(var(--ink));border:1px solid rgb(var(--line));border-radius:.6rem;min-height:44px;padding-inline:.75rem 2rem}
+.portfolio-public [data-admin-portrait],.portfolio-public .from-surface-container-highest.to-primary-fixed {background:radial-gradient(ellipse at 55% 40%,rgb(var(--accent-soft) / .3),rgb(var(--section)) 70%)}
+.portfolio-public header {background-color:rgb(var(--canvas) / .95)}
+.portfolio-public :is(h1,h2){text-wrap:balance}
+:focus-visible{outline:2px solid rgb(var(--accent));outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ body,.theme-choice {transition:background-color .22s,color .22s}
+ .portfolio-public main>section:first-child h1,.visual-study-intro h1 {animation:editorial-intro .58s ease-out both}
+ @keyframes editorial-intro {from{opacity:.45;transform:translateY(.35em)}}
+ @supports(animation-timeline:view()){
+ .portfolio-public main :is(.case-study-card,.visual-study-highlights,.visual-study-strategy){animation:editorial-intro linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
+ }
+}
+.sales-chart {margin-block:1.25rem;padding:1.25rem;border:1px solid rgb(var(--line));border-radius:1rem;background:rgb(var(--card))}
+.sales-chart figcaption {font-weight:650;margin-bottom:.8rem}
+.sales-chart div {display:grid;grid-template-columns:3em minmax(0,1fr) 7em;align-items:center;gap:.75em;margin:.5em 0}
+.sales-chart svg {width:100%;height:.8em;background:rgb(var(--wash));border-radius:.25em;fill:rgb(var(--accent))}
+.sales-chart strong {text-align:end}
+@media(prefers-reduced-motion:no-preference){
+ .sales-chart rect {animation:chart-in .7s ease-out both;transform-origin:left}
+ @keyframes chart-in{from{transform:scaleX(0)}}
+ @view-transition{navigation:auto}
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:160ms}
+ .portfolio-project-card:hover {box-shadow:0 8px 30px rgb(var(--accent) / .13);border-color:rgb(var(--accent-soft))}
+}

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { publicContent, type SitePage } from './content';
 import { Fragment } from './fragment';
 import { plainPortfolioCopy } from './portfolio-copy';
+import { PortfolioInteractions } from '@/app/portfolio-interactions';
 import { PortfolioMotion } from '@/app/portfolio-motion';
 
 export function pageMetadata(page: Pick<SitePage, 'title' | 'description'> | undefined, path: string): Metadata {
@@ -32,6 +33,7 @@ export async function PublicPage({
   const hideResume = !content.settings.resume_id;
   const currentPage = section === 'home' ? '/' : `/${section ?? 'work'}`;
   return <div className="portfolio-public" data-portfolio-page={section ?? 'case-study'}>
+    <PortfolioInteractions />
     <a className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-2 focus:z-[60] focus:rounded focus:bg-white focus:p-2"
       href="#portfolio-content">Skip to content</a>
     <Fragment html={content.pages.header?.body ?? ''} hideResume={hideResume} currentPage={currentPage} />

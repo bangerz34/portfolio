@@ -30,6 +30,10 @@ export default async function Detail({ params }: Props) {
   const { body, sections } = studySections(plainMarkup(launchStudyBody(study.slug, study.body)));
   const legacyLayout = /<h1[\s>]/i.test(body);
   const listing = readListing(study.card);
+  const sales = listing.metrics.flatMap(({ context }) => {
+    const match = context.match(/Daily volume: NPR ([\d,]+)\s*(?:->|→)\s*NPR ([\d,]+)\/day/i);
+    return match ? [Number(match[1].replaceAll(',', '')), Number(match[2].replaceAll(',', ''))] : [];
+  });
   const thumbnail = parseStudyBody(study.body).fields.image ? '' : cardThumbnail(study.card);
   const hasOutline = sections.length > 1;
   return <PublicPage reading motionKey={slug}>{({ studies }) => {
@@ -70,6 +74,15 @@ export default async function Detail({ params }: Props) {
               {index === 0 && listing.disclosure && <p className="visual-study-note">{listing.disclosure}</p>}
             </div>)}
           </div>}
+          {sales.length === 2 && Math.max(...sales) > 0 && <figure className="sales-chart">
+            <figcaption>Daily business sales during the sprint</figcaption>
+            {sales.map((amount, i) => <div key={i}>
+              <span>{i ? 'End' : 'Start'}</span>
+              <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                <rect width={100 * amount / Math.max(...sales)} height="8" rx="1" />
+              </svg><strong>NPR {amount.toLocaleString('en-US')}</strong>
+            </div>)}
+          </figure>}
           {hasOutline && <details className="study-outline visual-study-outline" open>
             <summary className="cursor-pointer font-semibold">On this page</summary>
             <nav className="mt-2 flex flex-wrap gap-2" aria-label="Case study sections">
