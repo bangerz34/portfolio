@@ -2,15 +2,17 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { publicContent, type SitePage } from './content';
 import { Fragment } from './fragment';
+import { plainPortfolioCopy } from './portfolio-copy';
 import { PortfolioMotion } from '@/app/portfolio-motion';
 
 export function pageMetadata(page: Pick<SitePage, 'title' | 'description'> | undefined, path: string): Metadata {
   if (!page) return { robots: { index: false, follow: false } };
+  const description = plainPortfolioCopy(page.description);
   return {
     title: page.title,
-    description: page.description,
+    description,
     alternates: { canonical: path },
-    openGraph: { title: page.title, description: page.description, url: path, type: 'website' },
+    openGraph: { title: page.title, description, url: path, type: 'website' },
   };
 }
 

@@ -11,7 +11,7 @@ const imported = {
     summary: 'Rapid 7-day registration sprint filling academy training batches at NPR 499.20 average cost per enrolled applicant using modular short-form video ads.',
     intro: 'Aaska Glamour Academy wanted to fill its training batches with a short registration campaign.',
     approach: 'I tested short-form video ads tailored to the local audience and targeted people near the academy.',
-    outcomes: ['100+ registrations', 'Enrollment target reached in seven days', 'NPR 499.20 average cost per enrolled applicant'],
+    outcomes: ['100+ registrations at under US$2.56 each', 'Enrollment target reached in seven days', 'NPR 499.20 average cost per enrolled student'],
   },
 } as const;
 
