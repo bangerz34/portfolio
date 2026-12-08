@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import sanitize from 'sanitize-html';
 import { load } from 'cheerio';
+import { listingMarkup, type ListingFields } from './study-listing.ts';
 import { renderStudyContent } from './study-preview.ts';
 
 const simple = z.string().trim().max(250);
@@ -15,6 +16,11 @@ const rich = z.string().max(20000).transform((value) => sanitize(value, {
 
 export const studyFields = z.object({
   image: url, thumbnail: url.optional(), thumbnailPosition: z.enum(['center','top','bottom','left','right']).optional(), stats: z.array(simple).max(3), client: simple, industry: simple, duration: simple, services: simple,
+  listing: z.object({
+    badges: z.array(simple).max(12), skills: z.array(simple).max(12),
+    metrics: z.array(z.object({ value: simple, context: z.string().trim().max(500) })).max(6),
+    disclosure: z.string().trim().max(1000),
+  }).optional(),
   challenge: rich, solution: rich,
   images: z.array(z.object({ url, alt: simple })).max(12),
   reels: z.array(url).max(12),
@@ -42,7 +48,7 @@ export function parseStudyBody(body: string) {
 
 export function studyBody(legacy: string, data: StudyFields) {
   const content = renderStudyContent(data);
-  if (!content && data.thumbnail === undefined && data.thumbnailPosition === undefined) return legacy;
+  if (!content && data.thumbnail === undefined && data.thumbnailPosition === undefined && data.listing === undefined) return legacy;
   const metadata = Buffer.from(JSON.stringify(data)).toString('base64url');
   return `${legacy}<!--study-fields:${metadata}-->${content}`;
 }
@@ -53,7 +59,8 @@ export function cardThumbnail(source: string) {
 }
 
 export function studyCard(source: string, entry: { slug: string; title: string; description: string }, image?: string,
-  position: NonNullable<StudyFields['thumbnailPosition']> = 'center') {
+  position: NonNullable<StudyFields['thumbnailPosition']> = 'center', listing?: ListingFields) {
+  if (listing) source = listingMarkup(source, listing);
   if (!source && !image) return '';
   const $ = load(source || '<article class="panel md:col-span-6"><div class="showcase"></div><h2 class="text-headline-sm"></h2><p class="mt-2"></p><a class="mt-3 inline-block text-primary" href="/work/placeholder">View case study</a></article>', {}, false);
   $('h2,h3').first().text(entry.title);
@@ -65,11 +72,15 @@ export function studyCard(source: string, entry: { slug: string; title: string; 
     if (background.length) background.attr('data-showcase-background', '').attr('style',
       image ? `background-image: url("${image}"); background-position: ${position}` : 'background-image: none');
     else if (photo.length && image) photo.attr({ src: image, style: `object-position: ${position}`, 'data-study-showcase': '' });
-    else if (photo.length) photo.remove();
+    else if (photo.length) {
+      const frame = photo.parent('.showcase');
+      if (frame.length) frame.remove();
+      else photo.remove();
+    }
     else if (image) {
       const target = $('.showcase').first();
       const thumbnail = $('<img>').attr({
-        src: image, alt: '', 'data-study-showcase': '', class: 'mb-4 aspect-video w-full rounded-xl object-cover',
+        src: image, alt: '', 'data-study-showcase': '', class: target.length ? 'h-full w-full rounded-xl object-cover' : 'mb-4 aspect-video w-full rounded-xl object-cover',
         style: `object-position: ${position}`,
       });
       if (target.length) target.append(thumbnail);

@@ -107,3 +107,28 @@ test('hidden cards are omitted without removing adjacent cards', async () => {
   assert.match(output, /Marketing/);
   assert.doesNotMatch(output, /Sales|Details/);
 });
+
+test('structured card edits retain the image and round-trip disclosures', async () => {
+  const { readListing } = await import('../lib/study-listing.ts');
+  const old = '<article class="case-study-card"><div class="showcase"><img src="/media/existing"></div></article>';
+  const fields = {
+    badges: ['Paid Ads'], skills: ['Creative testing'],
+    metrics: [{ value: '25x', context: 'Total sales < 20 days' }],
+    disclosure: 'Total business sales include walk-ins.',
+  };
+  const card = studyCard(old, { slug: 'kavach', title: 'Kavach', description: 'Campaign summary' }, undefined, 'center', fields);
+  assert.deepEqual(readListing(card), fields);
+  assert.match(card, /src="\/media\/existing"/);
+  assert.match(card, /Total sales &lt; 20 days/);
+  const data = { ...emptyStudyFields, listing: fields };
+  assert.deepEqual(parseStudyBody(studyBody('', data)).fields.listing, fields);
+});
+
+test('visual detail cards preserve the results disclosure and ordered strategy', async () => {
+  const { visualStudySections } = await import('../lib/study-layout.ts');
+  const source = '<section><h2 id="results">Verified Performance Metrics</h2><ul><li>Sales<p>Reported total sales.</p></li></ul></section>' +
+    '<section><h2>Strategy &amp; Execution</h2><ol><li>Test creative</li></ol></section>';
+  const output = visualStudySections(source);
+  assert.match(output, /visual-study-results.*id="results".*Reported total sales/);
+  assert.match(output, /visual-study-strategy.*<ol><li>Test creative/);
+});

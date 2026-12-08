@@ -7,6 +7,9 @@ import { studySections } from '@/lib/study-sections';
 import { canonicalStudySlug } from '@/lib/study-urls';
 import { launchStudyBody } from '@/lib/launch-studies';
 import { plainMarkup } from '@/lib/plain-markup';
+import { cardThumbnail, parseStudyBody } from '@/lib/study-fields';
+import { readListing } from '@/lib/study-listing';
+import { visualStudySections } from '@/lib/study-layout';
 import { CaseGallery } from './case-gallery';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -25,25 +28,56 @@ export default async function Detail({ params }: Props) {
   const canonical = canonicalStudySlug(study.slug);
   if (canonical !== slug) permanentRedirect(`/work/${canonical}`);
   const { body, sections } = studySections(plainMarkup(launchStudyBody(study.slug, study.body)));
+  const legacyLayout = /<h1[\s>]/i.test(body);
+  const listing = readListing(study.card);
+  const thumbnail = parseStudyBody(study.body).fields.image ? '' : cardThumbnail(study.card);
   const hasOutline = sections.length > 1;
   return <PublicPage reading motionKey={slug}>{({ studies }) => {
     const index = studies.findIndex((item) => item.slug === study.slug);
     const previous = index > 0 ? studies[index - 1] : undefined;
     const next = index >= 0 ? studies[index + 1] : undefined;
     return <>
-      {hasOutline && <details className="study-outline mx-auto mt-4 max-w-[1150px] rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-4 py-3">
+      {hasOutline && legacyLayout && <details className="study-outline mx-auto mt-4 max-w-[1150px] rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-4 py-3">
         <summary className="cursor-pointer font-semibold">On this page</summary>
         <nav className="mt-2 flex flex-wrap gap-2" aria-label="Case study sections">
           {sections.map(({ id, title }) => <a key={id} className="study-outline-link rounded-lg px-3 py-1.5 text-sm"
             data-section-link href={`#${id}`}>{title}</a>)}
         </nav>
       </details>}
-      {body.includes('<h1') ? <Fragment html={body} gallery /> :
-        <article className="mx-auto max-w-4xl px-margin-mobile py-space-2xl">
-          <Link href="/work" className="text-primary">← All case studies</Link>
-          <h1 className="mb-6 mt-4 text-headline-lg">{study.title}</h1>
-          <Fragment html={body} gallery />
-          {!body && <p>{study.description}</p>}
+      {legacyLayout ? <Fragment html={body} gallery /> :
+        <article className="visual-study mx-auto max-w-[1150px] px-margin-mobile py-space-2xl md:px-margin">
+          <header className="visual-study-hero">
+            <div className="visual-study-intro">
+              <Link href="/work" className="text-primary">← All case studies</Link>
+              {listing.badges.length > 0 && <ul className="visual-study-badges" aria-label="Project categories">
+                {listing.badges.map((badge, index) => <li key={index}>{badge}</li>)}
+              </ul>}
+              <h1>{study.title}</h1>
+              <p>{study.description}</p>
+            </div>
+            {thumbnail && /^https:\/\/[^\s]+$|^\/media\/[a-f0-9-]+$/i.test(thumbnail) && <div className="visual-study-cover">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={thumbnail} alt={study.title} />
+              <button type="button" className="case-photo-button" data-case-photo={thumbnail}
+                data-case-photo-title={study.title} aria-label="Enlarge project image">
+                <span className="material-symbols-outlined" aria-hidden="true">zoom_in</span>
+              </button>
+            </div>}
+          </header>
+          {listing.metrics.length > 0 && <div className="visual-study-highlights" aria-label="Project highlights">
+            {listing.metrics.map(({ value, context }, index) => <div key={index} className="panel">
+              <strong>{value}</strong><p>{context}</p>
+              {index === 0 && listing.disclosure && <p className="visual-study-note">{listing.disclosure}</p>}
+            </div>)}
+          </div>}
+          {hasOutline && <details className="study-outline visual-study-outline" open>
+            <summary className="cursor-pointer font-semibold">On this page</summary>
+            <nav className="mt-2 flex flex-wrap gap-2" aria-label="Case study sections">
+              {sections.map(({ id, title }) => <a key={id} className="study-outline-link rounded-lg px-3 py-1.5 text-sm"
+                data-section-link href={`#${id}`}>{title}</a>)}
+            </nav>
+          </details>}
+          <Fragment html={visualStudySections(body)} gallery />
         </article>}
       <CaseGallery />
       <nav aria-label="More case studies" className="mx-auto grid max-w-[1150px] gap-3 px-5 pb-space-2xl sm:grid-cols-2">

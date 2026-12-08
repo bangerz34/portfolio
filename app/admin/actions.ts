@@ -89,7 +89,7 @@ export async function saveStudy(form: FormData) {
   const record = {
     ...input.data,
     body: studyBody(input.data.body, fields.data),
-    card: studyCard(input.data.card, input.data, fields.data.thumbnail, fields.data.thumbnailPosition),
+    card: studyCard(input.data.card, input.data, fields.data.thumbnail, fields.data.thumbnailPosition, fields.data.listing),
     updated_at: new Date().toISOString(),
   };
   const withMedia = { ...record, media_refs: mediaReferences(record.card + record.body) };

@@ -46,7 +46,9 @@ async function historyData(db: Awaited<ReturnType<typeof adminDb>>, keys: string
   return { ready: !drafts.error && !revisions.error, drafts: drafts.data ?? [], revisions: revisions.data ?? [] };
 }
 
-function StudyEditor({ study, history, opened }: { study?: Study; history: Awaited<ReturnType<typeof historyData>>; opened: boolean }) {
+function StudyEditor({ study, history, opened, published }: {
+  study?: Study; history: Awaited<ReturnType<typeof historyData>>; opened: boolean; published: Study[];
+}) {
   const entry = `study:${study?.id ?? 'new'}`;
   const draft = history.drafts.find((candidate) => candidate.entry_key === entry);
   const source = draft?.content;
@@ -67,7 +69,7 @@ function StudyEditor({ study, history, opened }: { study?: Study; history: Await
       <div className="grid gap-4 md:grid-cols-2">
         <label className="admin-label">Title<input className="field" name="title" defaultValue={plainPortfolioCopy(str(source?.title, study?.title ?? ''))} required maxLength={180} /></label>
         <label className="admin-label">Page URL name<input className="field" name="slug" defaultValue={canonicalStudySlug(str(source?.slug, study?.slug ?? ''))} placeholder="Generated from title if blank" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
-        <fieldset className="grid gap-1"><legend className="text-sm font-semibold">Categories</legend>
+        <fieldset data-study-jump="study-categories" className="grid gap-1"><legend className="text-sm font-semibold">Categories</legend>
           {Object.entries({ 'paid-ads': 'Paid Ads', 'seo-aeo': 'SEO / AEO', content: 'Content', automation: 'Automation' }).map(([value, label]) =>
             <label key={value} className="flex items-center gap-2 text-sm"><input type="checkbox" name="category" value={value}
               defaultChecked={category.includes(value)} />{label}</label>)}
@@ -75,8 +77,11 @@ function StudyEditor({ study, history, opened }: { study?: Study; history: Await
         <label className="admin-label">Display order<input className="field" name="rank" type="number" defaultValue={str(source?.rank, String(typeof source?.rank === 'number' ? source.rank : study?.rank ?? 0))} required /></label>
       </div>
       <label className="admin-label">Description<textarea className="field" name="description" defaultValue={plainPortfolioCopy(str(source?.description, study?.description ?? ''))} required maxLength={350} /></label>
-      <CaseStudyFields initial={formFields} currentThumbnail={cardThumbnail(str(source?.card, study?.card ?? ''))} saved={study ? parseStudyBody(study.body).fields : undefined} />
-      {legacy && <details className="rounded-lg border border-outline-variant p-3">
+      <CaseStudyFields card={plainMarkup(str(source?.card, study?.card ?? ''))} detail={plainMarkup(parseStudyBody(originalBody).legacy)}
+        otherCategories={published.filter((item) => item.id !== study?.id).flatMap(({ category }) => category.split(' '))}
+        validPaths={published.map(({ slug }) => '/work/' + canonicalStudySlug(slug))}
+        initial={formFields} currentThumbnail={cardThumbnail(str(source?.card, study?.card ?? ''))} saved={study ? parseStudyBody(study.body).fields : undefined} />
+      {legacy && <details data-study-jump="study-detail-editor" className="rounded-lg border border-outline-variant p-3">
         <summary className="cursor-pointer">Original case study sections</summary>
         <MarkupEditor name="body" label="Original case study content" initial={plainMarkup(legacy)} context={{ baseline: plainMarkup(parseStudyBody(originalBody).legacy) }} allowSections />
       </details>}
@@ -174,8 +179,9 @@ async function Studies({ db, studyKey }: { db: Awaited<ReturnType<typeof adminDb
   const studies = readResult(result.data, result.error);
   const history = await historyData(db, ['study:new', ...studies.map(({ id }) => `study:${id}`)]);
   const version = (key: string) => history.drafts.find((draft) => draft.entry_key === `study:${key}`)?.updated_at ?? '';
-  return <><StudyEditor key={`new:${version('new')}`} opened={studyKey === 'new'} history={history} />
-    {studies.map((study) => <StudyEditor key={study.id + version(study.id)} study={study} history={history} opened={studyKey === study.id} />)}</>;
+  const published = studies.filter(({ status }) => status === 'published');
+  return <><StudyEditor published={published} key={`new:${version('new')}`} opened={studyKey === 'new'} history={history} />
+    {studies.map((study) => <StudyEditor published={published} key={study.id + version(study.id)} study={study} history={history} opened={studyKey === study.id} />)}</>;
 }
 
 async function MediaLibrary({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
