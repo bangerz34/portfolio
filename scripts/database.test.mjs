@@ -95,6 +95,25 @@ test('portfolio migrations enforce publishing, admin permissions, private media 
     assert.equal((await read("update public.inquiries set status = 'archived' returning id")).length, 5);
     await setRole('authenticated', visitor);
     assert.deepEqual(await read('select * from public.inquiries'), []);
+
+    await db.exec('reset role');
+    const [original] = await read("select id from public.case_studies where slug = 'kavach-gears'");
+    await db.query('insert into public.cms_drafts (entry_key, content) values ($1, $2)', [
+      `study:${original.id}`, { title: 'Unpublished notes' },
+    ]);
+    await db.exec(await readFile(new URL('../supabase/migrations/20261208000100_case_study_updates.sql', import.meta.url), 'utf8'));
+    assert.deepEqual(await read("select content from public.cms_drafts where entry_key like 'study:%'"), [{ content: { title: 'Unpublished notes' } }]);
+
+    await setRole('anon');
+    const projects = await read('select id, slug, category, card, body from public.case_studies order by rank');
+    assert.equal(projects.length, 6);
+    assert.deepEqual(projects.map(({ category }) => category), ['paid-ads', 'seo-aeo', 'paid-ads', 'paid-ads', 'content', 'automation']);
+    assert.equal(projects[0].id, original.id);
+    assert.equal(projects[0].slug, 'kavach-gears-paid-ads');
+    assert.match(projects[0].card, /background-image/);
+    assert.match(projects[0].body, /not isolated direct ad ROAS/);
+    assert.match(projects[3].body, /NPR 499\.20/);
+    assert.doesNotMatch(projects.map(({ card, body }) => card + body).join(''), /—/);
   } finally {
     await db.close();
   }

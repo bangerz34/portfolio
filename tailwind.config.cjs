@@ -211,7 +211,8 @@ const config = {
   "content": [
     "./app/**/*.{ts,tsx}",
     "./lib/**/*.{ts,tsx}",
-    "./stitch*/**/*.html"
+    "./stitch*/**/*.html",
+    "./supabase/migrations/20261208000100_case_study_updates.sql"
   ]
 };
 

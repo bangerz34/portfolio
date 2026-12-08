@@ -14,14 +14,15 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  return pageMetadata((await publishedStudy(canonicalStudySlug(slug))) ?? undefined, `/work/${canonicalStudySlug(slug)}`);
+  const study = await publishedStudy(canonicalStudySlug(slug));
+  return pageMetadata(study ?? undefined, `/work/${canonicalStudySlug(study?.slug ?? slug)}`);
 }
 
 export default async function Detail({ params }: Props) {
   const { slug } = await params;
-  const canonical = canonicalStudySlug(slug);
-  const study = await publishedStudy(canonical);
+  const study = await publishedStudy(canonicalStudySlug(slug));
   if (!study) notFound();
+  const canonical = canonicalStudySlug(study.slug);
   if (canonical !== slug) permanentRedirect(`/work/${canonical}`);
   const { body, sections } = studySections(plainMarkup(launchStudyBody(study.slug, study.body)));
   const hasOutline = sections.length > 1;

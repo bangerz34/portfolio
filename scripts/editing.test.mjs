@@ -72,8 +72,10 @@ test('the work thumbnail is independent of the case study hero', () => {
 });
 
 test('short project links retain their original lookup aliases', async () => {
-  const { canonicalStudySlug, legacyStudySlug } = await import('../lib/study-urls.ts');
+  const { canonicalStudySlug, legacyStudySlug, renamedStudySlug } = await import('../lib/study-urls.ts');
   assert.equal(canonicalStudySlug('kavach-gears'), 'kavach-gears');
+  assert.equal(renamedStudySlug('kavach-gears'), 'kavach-gears-paid-ads');
+  assert.equal(renamedStudySlug(canonicalStudySlug('autonomous-content-geo-pipeline')), 'daily-aeo-seo-automation-pipeline');
   assert.equal(canonicalStudySlug('regional-intelligence-engine'), 'market-intelligence');
   assert.equal(legacyStudySlug('market-intelligence'), 'regional-intelligence-engine');
 });
