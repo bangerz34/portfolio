@@ -3,6 +3,7 @@ import parse, { attributesToProps, domToReact, Element, type DOMNode, type HTMLR
 import { sanitizePortfolioHtml } from './portfolio-html';
 import type { ImgHTMLAttributes, ReactNode } from 'react';
 import Link from 'next/link';
+import { ThemeChoice } from '@/app/theme-choice';
 import { plainMarkup } from './plain-markup';
 
 function hasLinkParent(node: Element) {
@@ -27,6 +28,9 @@ export function Fragment({
   const options: HTMLReactParserOptions = {
     replace(node) {
       if (!(node instanceof Element)) return;
+      if (node.name === 'nav' && currentPage && node.parent instanceof Element && node.parent.parent instanceof Element && node.parent.parent.name === 'header') {
+        return <nav {...attributesToProps(node.attribs)}>{domToReact(node.children as DOMNode[], options)}<ThemeChoice /></nav>;
+      }
       const slot = node.attribs['data-slot'];
       if (slot) return <>{slots[slot]}</>;
 

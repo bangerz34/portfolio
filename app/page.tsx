@@ -12,7 +12,7 @@ export async function generateMetadata() {
 export default function Home() {
   return <PublicPage section="home">{({ pages, settings, studies }) =>
     <Fragment html={homePortraitMarkup(homeWorkMarkup(pages.home.body))} hideResume={!settings.resume_id} slots={{
-      'case-studies': <div className="grid gap-space-lg md:grid-cols-12"><Fragment html={projectCards(studies)} /></div>,
+      'case-studies': <div className="grid gap-space-lg md:grid-cols-12"><Fragment html={projectCards(studies.slice(0, 4))} /></div>,
     }} />
   }</PublicPage>;
 }

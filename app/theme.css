@@ -49,7 +49,7 @@
 @media(prefers-reduced-motion:no-preference){
  body,.theme-choice {transition:background-color .22s,color .22s}
  .portfolio-public main>section:first-child h1,.visual-study-intro h1 {animation:editorial-intro .58s ease-out both}
- @keyframes editorial-intro {from{opacity:.45;transform:translateY(.35em)}}
+ @keyframes editorial-intro {from{transform:translateY(.35em)}}
  @supports(animation-timeline:view()){
  .portfolio-public main :is(.case-study-card,.visual-study-highlights,.visual-study-strategy){animation:editorial-intro linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
  }
@@ -65,4 +65,15 @@
  @view-transition{navigation:auto}
  ::view-transition-old(root),::view-transition-new(root){animation-duration:160ms}
  .portfolio-project-card:hover {box-shadow:0 8px 30px rgb(var(--accent) / .13);border-color:rgb(var(--accent-soft))}
+}
+@font-face{font-family:Geist;src:url('/fonts/geist-latin.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+body:has(header .theme-choice) > .theme-choice {display:none}
+header .theme-choice{padding:0;font-size:0;background:transparent}
+header .theme-choice select{font-size:.8rem;max-width:6rem}
+.portfolio-public .text-secondary[class*="opacity-"],.portfolio-public [class*="opacity-"]:has(>.text-secondary){opacity:1}
+.font-stat-metric,.visual-study-highlights{font-variant-numeric:tabular-nums}
+@media(max-width:639px){
+ .portfolio-public header .max-sm\:hidden {display:none}
+ .portfolio-public header nav {gap:.6rem}
+ .portfolio-public main .flex:has(> span.rounded-full){flex-wrap:wrap}
 }

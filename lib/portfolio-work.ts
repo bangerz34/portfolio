@@ -6,8 +6,10 @@ const slot = '<!--portfolio:case-studies-->';
 
 export function homePortraitMarkup(body: string) {
   const $ = load(body, {}, false);
+  const principles = $('h4').filter((_, node) => $(node).text().trim() === 'Operating Principles');
+  principles.each((_, node) => { node.tagName = 'h3'; });
   const frame = $('div.from-surface-container-highest.to-primary-fixed').first();
-  if (!frame.length || frame.is('[data-admin-portrait]') || frame.find('img').length) return body;
+  if (!frame.length || frame.is('[data-admin-portrait]') || frame.find('img').length) return principles.length ? $.html() : body;
   frame.append($('<img>').attr({
     src: '/images/saurab-gautam.webp', alt: 'Saurab Gautam',
     class: 'h-full w-full object-cover object-center',
