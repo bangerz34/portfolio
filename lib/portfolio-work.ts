@@ -4,6 +4,18 @@ import type { Study } from './content';
 
 const slot = '<!--portfolio:case-studies-->';
 
+export function homePortraitMarkup(body: string) {
+  const $ = load(body, {}, false);
+  const frame = $('div.from-surface-container-highest.to-primary-fixed').first();
+  if (!frame.length || frame.is('[data-admin-portrait]') || frame.find('img').length) return body;
+  frame.append($('<img>').attr({
+    src: '/images/saurab-gautam.jpg', alt: 'Saurab Gautam',
+    class: 'h-full w-full object-cover object-center',
+    width: '960', height: '1280',
+  }));
+  return $.html();
+}
+
 export function homeWorkMarkup(body: string) {
   if (body.includes(slot)) return body;
   const $ = load(body, {}, false);

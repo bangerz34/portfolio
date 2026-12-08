@@ -87,3 +87,13 @@ test('launch case studies expand the original summaries and preserve CMS edits',
   assert.equal(launchStudyBody('aaska-glamour-academy', expanded), expanded);
   assert.equal(launchStudyBody('aaska-glamour-academy', '<p>New CMS copy</p>'), '<p>New CMS copy</p>');
 });
+
+test('the default portrait respects a CMS replacement or removal', async () => {
+  const { homePortraitMarkup } = await import('../lib/portfolio-work.ts');
+  const frame = '<div class="from-surface-container-highest to-primary-fixed"></div>';
+  assert.match(homePortraitMarkup(frame), /saurab-gautam\.jpg/);
+  const removed = '<div class="from-surface-container-highest to-primary-fixed" data-admin-portrait></div>';
+  assert.equal(homePortraitMarkup(removed), removed);
+  const replaced = frame.replace('</div>', '<img src="/media/replacement"></div>');
+  assert.equal(homePortraitMarkup(replaced), replaced);
+});

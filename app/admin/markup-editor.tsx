@@ -171,6 +171,13 @@ export function MarkupEditor({ name, initial, label, context, allowSections = fa
             </button>
           </div>
         </details>}
+        {parsed?.entries.find((entry) => entry.image && entry.label === 'Homepage portrait') && (
+          <button type="button" className="justify-self-start rounded-lg border border-outline-variant px-3 py-2 text-sm font-semibold text-primary"
+            onClick={() => {
+              const portrait = parsed.entries.find((entry) => entry.image && entry.label === 'Homepage portrait');
+              if (portrait) { setPublished(false); select(portrait.key); }
+            }}>Change homepage portrait</button>
+        )}
         <label className="admin-label">Find something on this page
           <input className="field" value={query} onChange={(event) => setQuery(event.target.value)} />
         </label>

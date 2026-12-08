@@ -22,7 +22,7 @@ export function MediaField({ label, value, onChange, pdf = false, crop }: {
     catch { setLibraryError('Could not load media. Close this window and try again.'); }
     finally { setLoading(false); }
   }
-  const preview = !pdf && (/^\/media\/[a-f0-9-]+$/i.test(value) || value.startsWith('https://'));
+  const preview = !pdf && (/^\/media\/[a-f0-9-]+$/i.test(value) || value.startsWith('https://') || value.startsWith('/images/'));
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';

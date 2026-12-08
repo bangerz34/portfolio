@@ -12,7 +12,7 @@ import { CaseStudyFields, ResumeField } from './study-editor';
 import { parseStudyBody } from '@/lib/study-fields';
 import { bookingUrl } from '@/lib/content';
 import { whatsappUrl } from '@/lib/whatsapp';
-import { homeWorkMarkup, projectCards, workPageMarkup } from '@/lib/portfolio-work';
+import { homePortraitMarkup, homeWorkMarkup, projectCards, workPageMarkup } from '@/lib/portfolio-work';
 import { DraftStatus } from './draft-editor';
 import { History, type Draft, type Revision } from './history';
 import { cardThumbnail, studyFields } from '@/lib/study-fields';
@@ -114,7 +114,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
   const history = page ? await historyData(db, [entry]) : undefined;
   const draft = history?.drafts[0];
   const editable = str(draft?.content.body, page?.body ?? '');
-  const pageTemplate = active === 'home' ? homeWorkMarkup : active === 'work' ? workPageMarkup : (body: string) => body;
+  const pageTemplate = active === 'home' ? (body: string) => homePortraitMarkup(homeWorkMarkup(body)) : active === 'work' ? workPageMarkup : (body: string) => body;
   const editableBody = plainMarkup(pageTemplate(editable));
   const header = pageList.find(({ key }) => key === 'header')?.body;
   const footer = pageList.find(({ key }) => key === 'footer')?.body;
