@@ -77,3 +77,4 @@ header .theme-choice select{font-size:.8rem;max-width:6rem}
  .portfolio-public header nav {gap:.6rem}
  .portfolio-public main .flex:has(> span.rounded-full){flex-wrap:wrap}
 }
+.portfolio-public main .flex:has(> span.rounded-full){flex-wrap:wrap}
