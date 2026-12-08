@@ -1,6 +1,7 @@
 'use server';
 
 import { randomUUID } from 'node:crypto';
+import { updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { adminDb, sessionDb } from '@/lib/supabase';
@@ -15,6 +16,7 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 type Tab = 'site' | 'studies' | 'media' | 'inquiries';
 
 function done(tab: Tab, status: string, page?: string): never {
+  if (tab !== 'inquiries' && ['saved', 'deleted', 'updated', 'uploaded'].includes(status)) updateTag('published-portfolio');
   redirect(`/admin?tab=${tab}&status=${status}${page ? `&page=${encodeURIComponent(page)}` : ''}`);
 }
 

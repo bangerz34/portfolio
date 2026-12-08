@@ -1,4 +1,5 @@
 import 'server-only';
+import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { legacyStudySlug, renamedStudySlug } from './study-urls';
 import { configured, publicDb } from './supabase';
@@ -25,7 +26,7 @@ export function readResult<T>(data: T | null, error: { code?: string } | null): 
   return data;
 }
 
-export const publicContent = cache(async () => {
+export const publicContent = cache(unstable_cache(async () => {
   if (!configured()) return null;
   const db = publicDb();
   const [pages, settings, studies] = await Promise.all([
@@ -45,9 +46,9 @@ export const publicContent = cache(async () => {
     settings: config,
     studies: readResult(studies.data, studies.error),
   };
-});
+}, undefined, { tags: ['published-portfolio'], revalidate: 300 }));
 
-export const publishedStudy = cache(async (slug: string) => {
+export const publishedStudy = cache(unstable_cache(async (slug: string) => {
   if (!configured()) return null;
   const db = publicDb();
   const lookup = (value: string) => db.from('case_studies').select().eq('slug', value)
@@ -62,7 +63,7 @@ export const publishedStudy = cache(async (slug: string) => {
     if (fallback.data) return fallback.data;
   }
   return null;
-});
+}, undefined, { tags: ['published-portfolio'], revalidate: 300 }));
 
 export function bookingUrl(value: string) {
   try {

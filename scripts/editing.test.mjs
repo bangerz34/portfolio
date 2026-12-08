@@ -93,7 +93,7 @@ test('launch case studies expand the original summaries and preserve CMS edits',
 test('the default portrait respects a CMS replacement or removal', async () => {
   const { homePortraitMarkup } = await import('../lib/portfolio-work.ts');
   const frame = '<div class="from-surface-container-highest to-primary-fixed"></div>';
-  assert.match(homePortraitMarkup(frame), /saurab-gautam\.jpg/);
+  assert.match(homePortraitMarkup(frame), /saurab-gautam\.webp/);
   const removed = '<div class="from-surface-container-highest to-primary-fixed" data-admin-portrait></div>';
   assert.equal(homePortraitMarkup(removed), removed);
   const replaced = frame.replace('</div>', '<img src="/media/replacement"></div>');
