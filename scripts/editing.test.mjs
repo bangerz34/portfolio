@@ -97,3 +97,11 @@ test('the default portrait respects a CMS replacement or removal', async () => {
   const replaced = frame.replace('</div>', '<img src="/media/replacement"></div>');
   assert.equal(homePortraitMarkup(replaced), replaced);
 });
+
+test('hidden cards are omitted without removing adjacent cards', async () => {
+  const { sanitizePortfolioHtml } = await import('../lib/portfolio-html.ts');
+  const markup = '<div class="grid"><div><h3>Marketing</h3></div><div data-cms-hidden=""><h3>Sales &amp; Business Dev</h3><p>Details</p></div></div>';
+  const output = sanitizePortfolioHtml(markup);
+  assert.match(output, /Marketing/);
+  assert.doesNotMatch(output, /Sales|Details/);
+});

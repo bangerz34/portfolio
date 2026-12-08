@@ -64,3 +64,44 @@ export function moveSections(markup: string, index: number, command: SectionComm
   }
   return template.innerHTML;
 }
+
+export type CardCommand = 'up' | 'down' | 'duplicate' | 'visibility' | 'add';
+
+export function editableCardGroups(root: DocumentFragment) {
+  return Array.from(root.querySelectorAll<HTMLElement>('.grid')).flatMap((grid) => {
+    const cards = Array.from(grid.children).filter((child): child is HTMLElement =>
+      child instanceof HTMLElement && child.matches('article, div, li') &&
+      Boolean(child.querySelector('h3,h4')) && !child.querySelector('h1,h2,section') &&
+      !child.innerHTML.includes('<!--portfolio:'));
+    return cards.length >= 2 || (cards.length && grid.hasAttribute('data-cms-card-group')) ? [{ grid, cards }] : [];
+  });
+}
+
+export function editCards(markup: string, list: number, index: number, command: CardCommand) {
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  const group = editableCardGroups(template.content)[list];
+  if (!group) return markup;
+  const card = group.cards[index];
+  if (command === 'add') {
+    group.grid.setAttribute('data-cms-card-group', '');
+    const item = document.createElement('article');
+    item.className = 'rounded-2xl bg-surface-container-lowest p-6 shadow-sm';
+    item.innerHTML = '<h3 class="mb-2 text-headline-sm font-semibold">New card</h3><p class="text-on-surface-variant">Add a description.</p>';
+    if (card) card.after(item);
+    else group.grid.append(item);
+  } else if (card) {
+    const previous = group.cards[index - 1];
+    const next = group.cards[index + 1];
+    if (command === 'up' && previous) previous.before(card);
+    if (command === 'down' && next) next.after(card);
+    if (command === 'visibility') card.toggleAttribute('data-cms-hidden');
+    if (command === 'duplicate') {
+      const copy = card.cloneNode(true) as HTMLElement;
+      copy.removeAttribute('id');
+      for (const child of copy.querySelectorAll('[id]')) child.removeAttribute('id');
+      card.after(copy);
+    }
+  }
+  return template.innerHTML;
+}

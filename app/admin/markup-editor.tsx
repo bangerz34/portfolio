@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { MediaField } from './media-field';
 import { Preview, useBrowser } from './preview';
-import { blockTemplates, editableSections, moveSections, sectionOptions, type BlockName, type SectionCommand } from './sections';
+import { blockTemplates, editCards, editableCardGroups, editableSections, moveSections, sectionOptions, type BlockName, type CardCommand, type SectionCommand } from './sections';
 
 export type PreviewContext = {
   header?: string; footer?: string; page?: string; position?: 'header' | 'footer'; published?: string;
@@ -77,11 +77,22 @@ function inspect(markup: string, changes: Record<string, string>) {
 
   for (const entry of entries) if (Object.hasOwn(changes, entry.key)) entry.apply(entry.value);
   const body = template.innerHTML;
+  const cardGroups = editableCardGroups(template.content).map(({ grid, cards }, list) => ({
+    list,
+    section: sections.findIndex((section) => section.contains(grid)) + 1,
+    cards: cards.map((element, index) => {
+      const title = readable(element.querySelector('h3,h4')?.textContent || 'Card');
+      const fields = entries.filter((entry) => element.contains(entry.element));
+      if (fields[0]) element.setAttribute('data-editor-field', fields[0].key);
+      return { element, index, title, fields, hidden: element.hasAttribute('data-cms-hidden'),
+        up: index > 0, down: index < cards.length - 1 };
+    }),
+  }));
   for (const { element, key } of entries) {
     const current = element.getAttribute('data-editor-field');
     element.setAttribute('data-editor-field', current ? `${current} ${key}` : key);
   }
-  return { body: Object.keys(changes).length ? body : markup, preview: template.innerHTML, groups, entries,
+  return { body: Object.keys(changes).length ? body : markup, preview: template.innerHTML, groups, entries, cardGroups,
     sections: sections.map((section, index) => ({ name: groups[index + 1], ...sectionOptions(section) })) };
 }
 
@@ -97,6 +108,7 @@ export function MarkupEditor({ name, initial, label, context, allowSections = fa
   name: string; initial: string; label: string; context?: PreviewContext; allowSections?: boolean;
 }) {
   const [markup, setMarkup] = useState(initial);
+  const [previousLayout, setPreviousLayout] = useState<string>();
   const [published, setPublished] = useState(false);
   const [block, setBlock] = useState<BlockName>('text');
   const [changes, setChanges] = useState<Record<string, string>>({});
@@ -110,7 +122,9 @@ export function MarkupEditor({ name, initial, label, context, allowSections = fa
   const matches = parsed?.entries.filter((entry) => (group === 'all' || entry.group === Number(group)) &&
     `${entry.label} ${entry.value}`.toLowerCase().includes(query.toLowerCase())) ?? [];
   const selectedEntry = parsed?.entries.find((entry) => entry.key === selected);
-  const visible = showFields || query ? matches : selectedEntry ? [selectedEntry,
+  const selectedGroup = parsed?.cardGroups.find(({ cards }) => cards.some(({ element }) => selectedEntry && element.contains(selectedEntry.element)));
+  const selectedCard = selectedGroup?.cards.find(({ element }) => selectedEntry && element.contains(selectedEntry.element));
+  const visible = showFields || query ? matches : selectedCard ? selectedCard.fields : selectedEntry ? [selectedEntry,
     ...matches.filter((entry) => entry.key !== selected && (entry.element === selectedEntry.element ||
       (entry.label.startsWith('Destination') && entry.element.contains(selectedEntry.element))))] : [];
   function select(key: string) {
@@ -121,13 +135,33 @@ export function MarkupEditor({ name, initial, label, context, allowSections = fa
     requestAnimationFrame(() => document.getElementById(`${id}-${key}`)?.focus({ preventScroll: true }));
   }
 
-  function restructure(index: number, command: SectionCommand) {
-    if (!parsed) return;
-    setMarkup(moveSections(parsed.body, index, command));
+  function applyLayout(next: string) {
+    if (!parsed || next === parsed.body) return;
+    setPreviousLayout(parsed.body);
+    setMarkup(next);
     setChanges({});
     setSelected(undefined);
     setGroup('all');
     setPublished(false);
+  }
+
+  function restructure(index: number, command: SectionCommand) {
+    if (parsed) applyLayout(moveSections(parsed.body, index, command));
+  }
+
+  function cardAction(list: number, index: number, command: CardCommand) {
+    if (parsed) applyLayout(editCards(parsed.body, list, index, command));
+  }
+
+  function cardControls(list: number, card: NonNullable<typeof selectedCard>) {
+    return <div className="flex flex-wrap gap-2 text-sm">
+      <button type="button" className="rounded border border-outline-variant px-2 py-1" onClick={() => cardAction(list, card.index, 'visibility')}>{card.hidden ? 'Show card' : 'Hide card'}</button>
+      <button type="button" className="rounded border border-outline-variant px-2 py-1" onClick={() => cardAction(list, card.index, 'duplicate')}>Duplicate</button>
+      <button type="button" className="rounded border border-outline-variant px-2 py-1 disabled:opacity-40" disabled={!card.up}
+        onClick={() => cardAction(list, card.index, 'up')}>Move earlier</button>
+      <button type="button" className="rounded border border-outline-variant px-2 py-1 disabled:opacity-40" disabled={!card.down}
+        onClick={() => cardAction(list, card.index, 'down')}>Move later</button>
+    </div>;
   }
 
   return <fieldset className="grid min-w-0 gap-3">
@@ -135,9 +169,18 @@ export function MarkupEditor({ name, initial, label, context, allowSections = fa
     <input type="hidden" name={name} value={parsed?.body ?? initial} />
     <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(15rem,2fr)_minmax(0,3fr)]">
       <div className="order-2 grid min-w-0 gap-3 lg:order-1">
-        <p className="text-sm text-on-surface-variant">Click text or an image in the draft preview to edit it here.</p>
+        <p className="text-sm text-on-surface-variant">Click a card, text, or image in the preview to edit it. Use Page sections to manage the layout.</p>
         {(Object.keys(changes).length > 0 || markup !== initial) && <p role="status" className="text-sm font-semibold text-primary">Unsaved changes</p>}
         {selectedEntry && <p className="rounded-lg bg-primary-fixed p-2 text-sm text-on-primary-fixed">{parsed?.groups[selectedEntry.group]}</p>}
+        {allowSections && selectedGroup && selectedCard && <div className="grid gap-2 rounded-xl border border-primary/30 bg-primary-fixed/25 p-3">
+          <p className="font-semibold">{selectedCard.title}</p>
+          {cardControls(selectedGroup.list, selectedCard)}
+        </div>}
+        {previousLayout !== undefined && <button type="button" className="justify-self-start text-sm font-semibold text-primary"
+          onClick={() => {
+            applyLayout(previousLayout);
+            setPreviousLayout(undefined);
+          }}>Undo last layout change</button>}
         {context?.baseline !== undefined && <div className="flex flex-wrap gap-2" aria-label="Preview version">
           <button type="button" className="rounded border border-outline-variant px-2 py-1 text-sm" aria-pressed={!published} onClick={() => setPublished(false)}>Draft</button>
           <button type="button" className="rounded border border-outline-variant px-2 py-1 text-sm" aria-pressed={published} onClick={() => setPublished(true)}>Published or last saved</button>
@@ -158,6 +201,21 @@ export function MarkupEditor({ name, initial, label, context, allowSections = fa
                   <button type="button" onClick={() => restructure(index, 'visibility')}>{section.hidden ? 'Show' : 'Hide'}</button>
                 </>}
               </div>
+              {parsed.cardGroups.filter((item) => item.section === index + 1).map(({ list, cards }) => <details key={list}
+                className="rounded-lg bg-surface-container-low p-2">
+                <summary className="cursor-pointer text-sm font-semibold">Manage cards ({cards.length})</summary>
+                <ol className="mt-2 grid gap-2">
+                  {cards.map((card) => <li key={card.index} className="grid gap-2 rounded-lg bg-surface-container-lowest p-2">
+                    <button type="button" className="text-left text-sm font-semibold text-primary" onClick={() => {
+                      setPublished(false);
+                      if (card.fields[0]) select(card.fields[0].key);
+                    }}>{card.title}{card.hidden ? ' (hidden)' : ''}</button>
+                    {cardControls(list, card)}
+                  </li>)}
+                </ol>
+                <button type="button" className="mt-2 rounded border border-outline-variant px-2 py-1 text-sm"
+                  onClick={() => cardAction(list, -1, 'add')}>Add card</button>
+              </details>)}
             </li>)}
           </ol>
           <div className="mt-3 grid gap-2">
@@ -194,7 +252,10 @@ export function MarkupEditor({ name, initial, label, context, allowSections = fa
         {!visible.length && (showFields || query) && <p className="text-sm">No matching fields.</p>}
         <div className="grid gap-3">
           {visible.map((entry) => {
-            const change = (value: string) => setChanges((current) => ({ ...current, [entry.key]: value }));
+            const change = (value: string) => {
+              setPreviousLayout(undefined);
+              setChanges((current) => ({ ...current, [entry.key]: value }));
+            };
             if (entry.image) return <div key={entry.key} onFocus={() => setSelected(entry.key)}>
               <MediaField label={entry.label} value={entry.value} onChange={change} />
             </div>;
