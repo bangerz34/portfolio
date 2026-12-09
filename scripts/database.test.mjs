@@ -66,16 +66,21 @@ test('portfolio migrations enforce publishing, admin permissions, private media 
 
     await read(`insert into public.cms_drafts values ('page:home', '{"title":"private edit"}', now())`);
     assert.equal((await read("select count(*)::int as n from public.cms_revisions where entry_key='page:home'"))[0].n, 1);
+    await setRole('anon');
+    assert.deepEqual(await read("select title from public.site_pages where key='home'"), [{ title: 'Updated title' }]);
+    await setRole('authenticated', admin);
+    const [draft] = await read("select content from public.cms_drafts where entry_key='page:home'");
+    assert.equal(draft.content.title, 'private edit');
     const fileId = (await read("insert into public.media (object_path,filename,mime,publish_on_use) values ('inline','inline.png','image/png',true) returning id"))[0].id;
     await read(`update public.case_studies set media_refs = array['${fileId}'::uuid] where slug='aadhar-education'`);
     assert.equal((await read("select is_public from public.media where object_path='inline'"))[0].is_public, false);
-    await read(`update public.site_pages set media_refs = array['${fileId}'::uuid] where key='home'`);
+    await db.query("update public.site_pages set title=$1, media_refs=array[$2::uuid] where key='home'", [draft.content.title, fileId]);
     assert.deepEqual(await read("select entry_key from public.cms_drafts where entry_key='page:home'"), []);
     assert.equal((await read("select is_public from public.media where object_path='inline'"))[0].is_public, true);
 
     await setRole('anon');
     assert.deepEqual(await read('select slug from public.case_studies'), [{ slug: 'kavach-gears' }]);
-    assert.deepEqual(await read("select title from public.site_pages where key='home'"), [{ title: 'Updated title' }]);
+    assert.deepEqual(await read("select title from public.site_pages where key='home'"), [{ title: 'private edit' }]);
     assert.deepEqual(await read("select * from public.media where object_path = 'private-file'"), []);
     assert.deepEqual(await read('select * from storage.objects'), []);
 

@@ -41,24 +41,31 @@ export function DraftStatus({ entry, saved }: { entry: string; saved: boolean })
       }
     };
     // React updates hidden fields when a media selection or visual edit changes.
-    const schedule = () => {
+    const schedule = (delay = 700) => {
       if (submitting || disposed) return;
       window.clearTimeout(wait);
       wait = window.setTimeout(() => {
-        if (busy) { void busy.then(schedule); return; }
+        if (busy) { void busy.then(() => schedule(0)); return; }
         busy = save().finally(() => { busy = undefined; });
-      }, 700);
+      }, delay);
     };
     baseline = JSON.stringify(snapshot(form));
-    const observer = new MutationObserver(schedule);
+    const changed = () => schedule();
+    const saveNow = () => {
+      if (JSON.stringify(snapshot(form)) === baseline && !busy) {
+        setMessage('All edits are saved');
+      } else schedule(0);
+    };
+    form.addEventListener('save-private-draft', saveNow);
+    const observer = new MutationObserver(changed);
     form.querySelectorAll('input[type=hidden][name]').forEach(field =>
       observer.observe(field, { attributes: true, attributeFilter: ['value'] }));
     const warn = (event: BeforeUnloadEvent) => {
       if (!submitting && JSON.stringify(snapshot(form)) !== baseline) event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
-    form.addEventListener('input', schedule);
-    form.addEventListener('change', schedule);
+    form.addEventListener('input', changed);
+    form.addEventListener('change', changed);
     const submit = (event: SubmitEvent) => {
       if (submitting) return;
       submitting = true;
@@ -72,11 +79,15 @@ export function DraftStatus({ entry, saved }: { entry: string; saved: boolean })
       disposed = true;
       window.clearTimeout(wait);
       observer.disconnect();
+      form.removeEventListener('save-private-draft', saveNow);
       window.removeEventListener('beforeunload', warn);
-      form.removeEventListener('input', schedule);
-      form.removeEventListener('change', schedule);
+      form.removeEventListener('input', changed);
+      form.removeEventListener('change', changed);
       form.removeEventListener('submit', submit);
     };
   }, [entry]);
-  return <p ref={marker} role="status" className="text-sm text-on-surface-variant">{message}</p>;
+  return <div className="flex flex-wrap items-center gap-3">
+    <button type="button" className="rounded-lg border border-outline-variant px-3 py-2" onClick={() =>
+      marker.current?.closest('form')?.dispatchEvent(new Event('save-private-draft'))}>Save private draft</button>
+    <p ref={marker} role="status" className="text-sm text-on-surface-variant">{message}</p></div>;
 }
