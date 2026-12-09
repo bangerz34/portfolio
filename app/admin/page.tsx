@@ -21,7 +21,7 @@ import { plainPortfolioCopy } from '@/lib/portfolio-copy';
 import { launchStudyBody } from '@/lib/launch-studies';
 import { plainMarkup } from '@/lib/plain-markup';
 
-const tabs = { site: 'Site content', studies: 'Case studies', media: 'Media', inquiries: 'Inquiries' };
+const tabs = { overview: 'Overview', site: 'Site content', studies: 'Case studies', media: 'Media', inquiries: 'Inquiries' };
 const messages: Record<string, string> = {
   invalid: 'Check the fields and try again.',
   slots: 'Keep the required content markers in the page HTML.',
@@ -47,7 +47,7 @@ async function historyData(db: Awaited<ReturnType<typeof adminDb>>, keys: string
 }
 
 function StudyEditor({ study, history, opened, published }: {
-  study?: Study; history: Awaited<ReturnType<typeof historyData>>; opened: boolean; published: Study[];
+  study?: Study; history: Awaited<ReturnType<typeof historyData>>; opened: boolean; published: Pick<Study, 'id' | 'slug' | 'category'>[];
 }) {
   const entry = `study:${study?.id ?? 'new'}`;
   const draft = history.drafts.find((candidate) => candidate.entry_key === entry);
@@ -126,7 +126,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
   const home = pageList.find(({ key }) => key === 'home')?.body;
   const position = active === 'header' || active === 'footer' ? active : undefined;
   const cal = bookingUrl(config.booking_url);
-  const list = projectCards(readResult(cards.data, cards.error));
+  const list = projectCards(active === 'home' ? readResult(cards.data, cards.error).slice(0, 4) : readResult(cards.data, cards.error));
   const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const slots = {
     'case-studies': `<div class="grid gap-space-lg md:grid-cols-12">${list}</div>`,
@@ -174,18 +174,60 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
   </>;
 }
 
-async function Studies({ db, studyKey }: { db: Awaited<ReturnType<typeof adminDb>>; studyKey?: string }) {
-  const result = await db.from('case_studies').select().order('rank').order('slug').returns<Study[]>();
-  const studies = readResult(result.data, result.error);
-  const history = await historyData(db, ['study:new', ...studies.map(({ id }) => `study:${id}`)]);
-  const version = (key: string) => history.drafts.find((draft) => draft.entry_key === `study:${key}`)?.updated_at ?? '';
-  const published = studies.filter(({ status }) => status === 'published');
-  return <><StudyEditor published={published} key={`new:${version('new')}`} opened={studyKey === 'new'} history={history} />
-    {studies.map((study) => <StudyEditor published={published} key={study.id + version(study.id)} study={study} history={history} opened={studyKey === study.id} />)}</>;
+type AdminDatabase = Awaited<ReturnType<typeof adminDb>>;
+type CollectionProps = { db: AdminDatabase; studyKey?: string; search?: string; filter?: string };
+
+function SearchBar({ tab, search, filter, choices }: { tab: string; search?: string; filter?: string; choices: string[] }) {
+  return <form className="panel flex flex-wrap items-end gap-3" action="/admin">
+    <input type="hidden" name="tab" value={tab} />
+    <label className="admin-label grow">Search<input className="field" name="q" defaultValue={search} maxLength={120} /></label>
+    <label className="admin-label">Filter<select name="filter" className="field" defaultValue={filter || ''}>
+      <option value="">All</option>{choices.map(value => <option key={value}>{value}</option>)}</select></label>
+    <button className="btn">Apply</button><Link className="text-primary" href={'/admin?tab=' + tab}>Reset</Link>
+  </form>;
 }
 
-async function MediaLibrary({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
+async function Overview({ db }: CollectionProps) {
+  const counts = await Promise.all([
+    db.from('case_studies').select('id', { head: true, count: 'exact' }).eq('status','published'),
+    db.from('cms_drafts').select('entry_key', { head: true, count: 'exact' }),
+    db.from('inquiries').select('id', { head: true, count: 'exact' }).eq('status','new'),
+    db.from('media').select('id', { head: true, count: 'exact' }),
+  ]);
+  const labels = ['Published case studies','Private edits','New inquiries','Media files'];
+  return <><div className="grid gap-4 sm:grid-cols-2">{counts.map(({ count, error }, index) =>
+    <div className="panel" key={labels[index]}><p>{labels[index]}</p><strong className="text-headline-lg">{error ? 'Unavailable' : count}</strong></div>)}</div>
+    <div className="flex flex-wrap gap-3"><Link className="btn" href="/admin?tab=studies&study=new">Create case study</Link>
+    <Link className="btn" href="/admin?tab=site&page=home">Edit homepage</Link></div></>;
+}
+
+async function Studies({ db, studyKey, search = '', filter = '' }: CollectionProps) {
+  const result = await db.from('case_studies').select('id,slug,title,category,status,rank').order('rank').order('slug');
+  const studies = readResult(result.data, result.error);
+  if (studyKey) {
+    const selected = studies.find(item => item.id === studyKey);
+    if (!selected && studyKey !== 'new') return <Link href="/admin?tab=studies">Return to case studies</Link>;
+    const [record, history] = await Promise.all([
+      selected ? db.from('case_studies').select().eq('id', selected.id).single<Study>() : null,
+      historyData(db, ['study:' + studyKey]),
+    ]);
+    const study = record ? readResult(record.data, record.error) : undefined;
+    return <><Link href="/admin?tab=studies" className="text-primary">← All case studies</Link>
+      <StudyEditor key={studyKey + (history.drafts[0]?.updated_at ?? '')} study={study} history={history}
+        published={studies.filter(item => item.status === 'published')} opened /></>;
+  }
+  const matches = studies.filter(item => (!filter || item.status === filter) && item.title.toLowerCase().includes(search.toLowerCase()));
+  return <><Link className="btn justify-self-start" href="/admin?tab=studies&study=new">Create case study</Link>
+    <SearchBar tab="studies" search={search} filter={filter} choices={['published','draft','archived']} />
+    {matches.map(item => <Link key={item.id} href={'/admin?tab=studies&study=' + item.id}
+      className="panel flex flex-wrap justify-between gap-3 hover:bg-surface-container-low">
+      <strong>{item.title}</strong><span>{item.status}</span></Link>)}
+    {!matches.length && <p>No matching case studies.</p>}</>;
+}
+
+async function MediaLibrary({ db, search = '', filter = '' }: CollectionProps) {
   const result = await db.from('media').select().order('created_at', { ascending: false }).returns<Media[]>();
+  const files = readResult(result.data, result.error);
   return <>
     <form action={uploadMedia} className="panel flex flex-wrap items-end gap-4">
       <label className="admin-label">Image or PDF, up to 4 MB
@@ -193,7 +235,10 @@ async function MediaLibrary({ db }: { db: Awaited<ReturnType<typeof adminDb>> })
       </label>
       <button className="btn">Upload privately</button>
     </form>
-    {readResult(result.data, result.error).map((file) => <div key={file.id} className="panel grid gap-3">
+    <SearchBar tab="media" search={search} filter={filter} choices={['Images','PDFs']} />
+    {files.filter(file => file.filename.toLowerCase().includes(search.toLowerCase()) &&
+      (!filter || (filter === 'PDFs' ? file.mime === 'application/pdf' : file.mime.startsWith('image/')))).map((file) => <div key={file.id} className="panel grid gap-3">
+      {file.mime.startsWith('image/') && <img src={'/media/' + file.id} alt="" loading="lazy" width={128} height={80} className="h-20 w-32 rounded object-contain" />}
       <div className="font-semibold">{file.filename} · {file.is_public ? 'Public' : 'Private'}</div>
       {file.is_public && <div><Link className="text-primary underline" href={`/media/${file.id}`}>Open file</Link>
         <p className="break-all text-sm">Public URL <code>/media/{file.id}</code></p></div>}
@@ -205,11 +250,14 @@ async function MediaLibrary({ db }: { db: Awaited<ReturnType<typeof adminDb>> })
   </>;
 }
 
-async function Inquiries({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
+async function Inquiries({ db, search = '', filter = '' }: CollectionProps) {
   const result = await db.from('inquiries').select().order('created_at', { ascending: false }).returns<Inquiry[]>();
   const items = readResult(result.data, result.error);
   if (!items.length) return <p className="panel">No inquiries yet.</p>;
-  return items.map((item) => <article className="panel" key={item.id}>
+  const matches = items.filter(item => (!filter || filter === item.status) &&
+    [item.name, item.email, item.message].some(text => text.toLowerCase().includes(search.toLowerCase())));
+  return <><SearchBar tab="inquiries" search={search} filter={filter} choices={['new','read','archived']} />
+    {!matches.length && <p>No matching inquiries.</p>}{matches.map((item) => <article className="panel" key={item.id}>
     <h2 className="text-headline-sm">{item.name}</h2>
     <p>{item.category} · {item.status} · <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString('en-GB', { timeZone: 'Asia/Kathmandu' })}</time></p>
     <a className="text-primary underline" href={`mailto:${encodeURIComponent(item.email)}`}>{item.email}</a>
@@ -222,15 +270,15 @@ async function Inquiries({ db }: { db: Awaited<ReturnType<typeof adminDb>> }) {
       <label className="flex items-center gap-2"><input name="confirm" value="yes" type="checkbox" /> Confirm if deleting</label>
       <button className="btn">Apply</button>
     </form>
-  </article>);
+  </article>)}</>;
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string; page?: string; study?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string; page?: string; study?: string; q?: string; filter?: string }> }) {
   const db = await adminDb();
   const query = await searchParams;
-  const tab = Object.keys(tabs).find((key) => key === query.tab) as keyof typeof tabs | undefined ?? 'site';
+  const tab = Object.keys(tabs).find((key) => key === query.tab) as keyof typeof tabs | undefined ?? 'overview';
   const message = query.status && Object.hasOwn(messages, query.status) ? messages[query.status] : '';
-  const Panel = { site: SiteEditor, studies: Studies, media: MediaLibrary, inquiries: Inquiries }[tab];
+  const Panel = { overview: Overview, site: SiteEditor, studies: Studies, media: MediaLibrary, inquiries: Inquiries }[tab];
 
   return <>
     <header className="sticky top-0 z-10 border-b border-outline-variant/60 bg-surface/95">
@@ -250,7 +298,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <main className="grid gap-4">
         <h2 className="text-headline-md">{tabs[tab]}</h2>
         {message && <p role="status" className="rounded-lg bg-surface-container-high p-3">{message}</p>}
-        <Panel db={db} pageKey={query.page} studyKey={query.study} />
+        <Panel search={query.q} filter={query.filter} db={db} pageKey={query.page} studyKey={query.study} />
       </main>
     </div>
   </>;

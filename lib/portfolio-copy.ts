@@ -1,4 +1,5 @@
 const replacements: Record<string, string> = {
+  'Technology Ecosystem': 'Tools I use',
   'Updated Q2 2025': '',
   '© 2025 Saurab Gautam. All rights reserved.': '© 2026 Saurab Gautam. All rights reserved.',
   '© 2027 Saurab Gautam. All rights reserved.': '© 2026 Saurab Gautam. All rights reserved.',
