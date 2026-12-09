@@ -1,6 +1,7 @@
 import { clientCard } from '@/lib/client-logos';
 import { createHash } from 'node:crypto';
 import Link from 'next/link';
+import Form from 'next/form';
 import Image from 'next/image';
 import { adminDb } from '@/lib/supabase';
 import { readResult, type Inquiry, type Media, type Settings, type SitePage, type Study } from '@/lib/content';
@@ -105,19 +106,19 @@ function StudyEditor({ study: record, history, opened, published }: {
 }
 
 async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof adminDb>>; pageKey?: string }) {
-  const [pages, settings, pdfs, cards] = await Promise.all([
-    db.from('site_pages').select().order('key').returns<SitePage[]>(),
+  const choices = [['home','Home'],['work','Work'],['contact','Contact'],['header','Navigation'],['footer','Footer'],['settings','Booking and résumé']];
+  const active = choices.some(([key]) => key === pageKey) ? pageKey : 'home';
+  const entry = 'page:' + active;
+  const [pages, settings, pdfs, cards, history] = await Promise.all([
+    db.from('site_pages').select().in('key', [active ?? 'home', 'header', 'footer', ...(active === 'header' || active === 'footer' ? ['home'] : [])]).returns<SitePage[]>(),
     db.from('site_settings').select().single<Settings>(),
-    db.from('media').select().or('is_public.eq.true,publish_on_use.eq.true').eq('mime', 'application/pdf').order('filename').returns<Media[]>(),
-    db.from('case_studies').select('slug,title,description,card').eq('status', 'published').order('rank').order('slug'),
+    active === 'settings' ? db.from('media').select('id,filename').or('is_public.eq.true,publish_on_use.eq.true').eq('mime', 'application/pdf').order('filename').returns<Media[]>() : null,
+    active === 'work' || active === 'home' ? db.from('case_studies').select('slug,title,description,card').eq('status', 'published').order('rank').order('slug').limit(active === 'home' ? 4 : 1000) : null,
+    active === 'settings' ? null : historyData(db, [entry]),
   ]);
   const config = readResult(settings.data, settings.error);
   const pageList = readResult(pages.data, pages.error);
-  const choices = [['home','Home'],['work','Work'],['contact','Contact'],['header','Navigation'],['footer','Footer'],['settings','Booking and résumé']];
-  const active = choices.some(([key]) => key === pageKey) ? pageKey : 'home';
   const page = pageList.find(({ key }) => key === active);
-  const entry = `page:${page?.key}`;
-  const history = page ? await historyData(db, [entry]) : undefined;
   const draft = history?.drafts[0];
   const editable = str(draft?.content.body, page?.body ?? '');
   const pageTemplate = active === 'home' ? (body: string) => homePortraitMarkup(homeWorkMarkup(body)) : active === 'work' ? workPageMarkup : (body: string) => body;
@@ -127,7 +128,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
   const home = pageList.find(({ key }) => key === 'home')?.body;
   const position = active === 'header' || active === 'footer' ? active : undefined;
   const cal = bookingUrl(config.booking_url);
-  const list = projectCards(active === 'home' ? readResult(cards.data, cards.error).slice(0, 4) : readResult(cards.data, cards.error));
+  const list = projectCards(cards ? readResult(cards.data, cards.error) : []);
   const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const slots = {
     'case-studies': `<div class="grid items-start gap-space-lg md:grid-cols-12">${list}</div>`,
@@ -147,7 +148,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
       <form action={saveSettings} className="panel grid gap-4">
         <h2 className="text-headline-sm">Booking and résumé</h2>
         <label className="admin-label">Cal.com booking URL<input className="field" name="booking_url" type="url" defaultValue={config.booking_url} required /></label>
-        <ResumeField current={config.resume_id ?? ''} choices={readResult(pdfs.data, pdfs.error)} />
+        <ResumeField current={config.resume_id ?? ''} choices={pdfs ? readResult(pdfs.data, pdfs.error) : []} />
         <button className="btn justify-self-start">Save settings</button>
       </form>
     ) : page && <>
@@ -176,16 +177,16 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
 }
 
 type AdminDatabase = Awaited<ReturnType<typeof adminDb>>;
-type CollectionProps = { db: AdminDatabase; studyKey?: string; search?: string; filter?: string };
+type CollectionProps = { pageNumber?: number; db: AdminDatabase; studyKey?: string; search?: string; filter?: string };
 
 function SearchBar({ tab, search, filter, choices }: { tab: string; search?: string; filter?: string; choices: string[] }) {
-  return <form className="panel flex flex-wrap items-end gap-3" action="/admin">
+  return <Form className="panel flex flex-wrap items-end gap-3" action="/admin">
     <input type="hidden" name="tab" value={tab} />
     <label className="admin-label grow">Search<input className="field" name="q" defaultValue={search} maxLength={120} /></label>
     <label className="admin-label">Filter<select name="filter" className="field" defaultValue={filter || ''}>
       <option value="">All</option>{choices.map(value => <option key={value}>{value}</option>)}</select></label>
     <button className="btn">Apply</button><Link className="text-primary" href={'/admin?tab=' + tab}>Reset</Link>
-  </form>;
+  </Form>;
 }
 
 async function Overview({ db }: CollectionProps) {
@@ -202,32 +203,55 @@ async function Overview({ db }: CollectionProps) {
     <Link className="btn" href="/admin?tab=site&page=home">Edit homepage</Link></div></>;
 }
 
-async function Studies({ db, studyKey, search = '', filter = '' }: CollectionProps) {
-  const result = await db.from('case_studies').select('id,slug,title,category,status,rank').order('rank').order('slug');
-  const studies = readResult(result.data, result.error);
+async function Studies({ db, studyKey, search = '', filter = '', pageNumber = 1 }: CollectionProps) {
   if (studyKey) {
-    const selected = studies.find(item => item.id === studyKey);
-    if (!selected && studyKey !== 'new') return <Link href="/admin?tab=studies">Return to case studies</Link>;
-    const [record, history] = await Promise.all([
-      selected ? db.from('case_studies').select().eq('id', selected.id).single<Study>() : null,
+    if (studyKey !== 'new' && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(studyKey)) return <Link href="/admin?tab=studies">Return to case studies</Link>;
+    const [record, history, related] = await Promise.all([
+      studyKey !== 'new' ? db.from('case_studies').select().eq('id', studyKey).maybeSingle<Study>() : null,
       historyData(db, ['study:' + studyKey]),
+      db.from('case_studies').select('id,slug,category').eq('status', 'published'),
     ]);
+    if (record && !record.data && !record.error) return <Link href="/admin?tab=studies">Return to case studies</Link>;
     const study = record ? readResult(record.data, record.error) : undefined;
     return <><Link href="/admin?tab=studies" className="text-primary">← All case studies</Link>
       <StudyEditor key={studyKey + (history.drafts[0]?.updated_at ?? '')} study={study} history={history}
-        published={studies.filter(item => item.status === 'published')} opened /></>;
+        published={readResult(related.data, related.error)} opened /></>;
   }
-  const matches = studies.filter(item => (!filter || item.status === filter) && item.title.toLowerCase().includes(search.toLowerCase()));
+  let query = db.from('case_studies').select('id,title,status').order('rank').order('slug');
+  if (search) query = query.ilike('title', contains(search));
+  if (filter) query = query.eq('status', filter);
+  const offset = (pageNumber - 1) * pageSize;
+  const result = await query.range(offset, offset + pageSize);
+  const matches = readResult(result.data, result.error);
   return <><Link className="btn justify-self-start" href="/admin?tab=studies&study=new">Create case study</Link>
     <SearchBar tab="studies" search={search} filter={filter} choices={['published','draft','archived']} />
-    {matches.map(item => <Link key={item.id} href={'/admin?tab=studies&study=' + item.id}
+    {matches.slice(0, pageSize).map(item => <Link key={item.id} href={'/admin?tab=studies&study=' + item.id}
       className="panel flex flex-wrap justify-between gap-3 hover:bg-surface-container-low">
       <strong>{item.title}</strong><span>{item.status}</span></Link>)}
-    {!matches.length && <p>No matching case studies.</p>}</>;
+    {!matches.length && <p>No matching case studies.</p>}{pages("studies", search, filter, pageNumber, matches.length > pageSize)}</>;
 }
 
-async function MediaLibrary({ db, search = '', filter = '' }: CollectionProps) {
-  const result = await db.from('media').select().order('created_at', { ascending: false }).returns<Media[]>();
+const pageSize = 24;
+
+function pages(tab: string, search: string, filter: string, current: number, more: boolean) {
+  const href = (p: number) => '/admin?' + new URLSearchParams({ tab, q: search, filter, p: String(p) });
+  return <nav aria-label="Collection pages" className="flex gap-4">
+    {current > 1 && <Link href={href(current - 1)}>Previous page</Link>}
+    {more && <Link href={href(current + 1)}>Next page</Link>}
+  </nav>;
+}
+
+function contains(search: string) {
+  return '%' + search.slice(0, 120).replace(/[\\%_]/g, '\\$&') + '%';
+}
+
+async function MediaLibrary({ db, search = '', filter = '', pageNumber = 1 }: CollectionProps) {
+  let query = db.from('media').select('id,filename,mime,is_public').order('created_at', { ascending: false }).order('id');
+  if (search) query = query.ilike('filename', contains(search));
+  if (filter === 'Images') query = query.like('mime', 'image/%');
+  if (filter === 'PDFs') query = query.eq('mime', 'application/pdf');
+  const offset = (pageNumber - 1) * pageSize;
+  const result = await query.range(offset, offset + pageSize);
   const files = readResult(result.data, result.error);
   return <>
     <form action={uploadMedia} className="panel flex flex-wrap items-end gap-4">
@@ -237,8 +261,7 @@ async function MediaLibrary({ db, search = '', filter = '' }: CollectionProps) {
       <button className="btn">Upload privately</button>
     </form>
     <SearchBar tab="media" search={search} filter={filter} choices={['Images','PDFs']} />
-    {files.filter(file => file.filename.toLowerCase().includes(search.toLowerCase()) &&
-      (!filter || (filter === 'PDFs' ? file.mime === 'application/pdf' : file.mime.startsWith('image/')))).map((file) => <div key={file.id} className="panel grid gap-3">
+    {files.slice(0, pageSize).map((file) => <div key={file.id} className="panel grid gap-3">
       {file.mime.startsWith('image/') && <Image unoptimized src={'/media/' + file.id} alt="" loading="lazy" width={128} height={80} className="h-20 w-32 rounded object-contain" />}
       <div className="font-semibold">{file.filename} · {file.is_public ? 'Public' : 'Private'}</div>
       {file.is_public && <div><Link className="text-primary underline" href={`/media/${file.id}`}>Open file</Link>
@@ -248,6 +271,7 @@ async function MediaLibrary({ db, search = '', filter = '' }: CollectionProps) {
         <button className="btn" name="visibility" value={file.is_public ? 'private' : 'public'}>{file.is_public ? 'Make private' : 'Make public'}</button>
       </form>
     </div>)}
+    {pages("media", search, filter, pageNumber, files.length > pageSize)}
   </>;
 }
 
@@ -274,7 +298,7 @@ async function Inquiries({ db, search = '', filter = '' }: CollectionProps) {
   </article>)}</>;
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string; page?: string; study?: string; q?: string; filter?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string; page?: string; study?: string; q?: string; p?: string; filter?: string }> }) {
   const db = await adminDb();
   const query = await searchParams;
   const tab = Object.keys(tabs).find((key) => key === query.tab) as keyof typeof tabs | undefined ?? 'overview';
@@ -299,7 +323,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <main className="grid gap-4">
         <h2 className="text-headline-md">{tabs[tab]}</h2>
         {message && <p role="status" className="rounded-lg bg-surface-container-high p-3">{message}</p>}
-        <Panel search={query.q} filter={query.filter} db={db} pageKey={query.page} studyKey={query.study} />
+        <Panel pageNumber={Math.max(1, Math.min(100000, Number.parseInt(query.p ?? "1", 10) || 1))} search={query.q} filter={query.filter} db={db} pageKey={query.page} studyKey={query.study} />
       </main>
     </div>
   </>;

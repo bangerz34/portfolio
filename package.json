@@ -10,7 +10,8 @@
     "css": "tailwindcss -i ./app/tailwind.css -o ./app/generated.css --minify",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "seed:generate": "node scripts/import-stitch.mjs"
+    "seed:generate": "node scripts/import-stitch.mjs",
+    "test:cms-perf": "node scripts/perf/run.mjs"
   },
   "repository": {
     "type": "git",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/container-queries": "^0.1.1",
     "@tailwindcss/forms": "^0.5.11",
     "@types/node": "^26.6.11",

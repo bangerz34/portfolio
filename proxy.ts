@@ -23,7 +23,8 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await db.auth.getUser();
+  // Refresh expiring cookies here. Protected reads and actions authorize in adminDb.
+  await db.auth.getSession();
   return response;
 }
 
