@@ -130,7 +130,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
   const list = projectCards(active === 'home' ? readResult(cards.data, cards.error).slice(0, 4) : readResult(cards.data, cards.error));
   const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const slots = {
-    'case-studies': `<div class="grid gap-space-lg md:grid-cols-12">${list}</div>`,
+    'case-studies': `<div class="grid ${active === 'home' ? 'items-start ' : ''}gap-space-lg md:grid-cols-12">${list}</div>`,
     booking: `<div class="flex flex-wrap gap-3">${cal ? `<a class="btn" href="${escape(cal)}">See availability on Cal.com</a>` : ''}
       <a class="btn" href="${whatsappUrl}">Chat on WhatsApp</a></div>`,
     inquiry: '<div class="grid gap-3"><p>Full name · Email</p><p>Inquiry type · Message</p><span class="btn">Send inquiry</span></div>',

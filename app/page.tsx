@@ -16,7 +16,7 @@ export default function Home() {
       mainEntity: { '@type': 'Person', name: 'Saurab Gautam', url: siteUrl },
     }).replace(/</g, '\\u003c') }} />
     <Fragment html={homePortraitMarkup(homeWorkMarkup(pages.home.body))} hideResume={!settings.resume_id} slots={{
-      'case-studies': <div className="grid gap-space-lg md:grid-cols-12"><Fragment html={projectCards(studies.slice(0, 4))} /></div>,
+      'case-studies': <div className="grid items-start gap-space-lg md:grid-cols-12"><Fragment html={projectCards(studies.slice(0, 4))} /></div>,
     }} /></>
   }</PublicPage>;
 }
