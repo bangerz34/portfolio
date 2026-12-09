@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import Link from 'next/link';
+import Image from 'next/image';
 import { adminDb } from '@/lib/supabase';
 import { readResult, type Inquiry, type Media, type Settings, type SitePage, type Study } from '@/lib/content';
 import { changeInquiry, changeMediaVisibility, deleteStudy, savePage, saveSettings, saveStudy, signOut, uploadMedia } from './actions';
@@ -238,7 +239,7 @@ async function MediaLibrary({ db, search = '', filter = '' }: CollectionProps) {
     <SearchBar tab="media" search={search} filter={filter} choices={['Images','PDFs']} />
     {files.filter(file => file.filename.toLowerCase().includes(search.toLowerCase()) &&
       (!filter || (filter === 'PDFs' ? file.mime === 'application/pdf' : file.mime.startsWith('image/')))).map((file) => <div key={file.id} className="panel grid gap-3">
-      {file.mime.startsWith('image/') && <img src={'/media/' + file.id} alt="" loading="lazy" width={128} height={80} className="h-20 w-32 rounded object-contain" />}
+      {file.mime.startsWith('image/') && <Image unoptimized src={'/media/' + file.id} alt="" loading="lazy" width={128} height={80} className="h-20 w-32 rounded object-contain" />}
       <div className="font-semibold">{file.filename} · {file.is_public ? 'Public' : 'Private'}</div>
       {file.is_public && <div><Link className="text-primary underline" href={`/media/${file.id}`}>Open file</Link>
         <p className="break-all text-sm">Public URL <code>/media/{file.id}</code></p></div>}
