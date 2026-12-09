@@ -57,9 +57,10 @@ export function DraftStatus({ entry, saved }: { entry: string; saved: boolean })
       } else schedule(0);
     };
     form.addEventListener('save-private-draft', saveNow);
-    const observer = new MutationObserver(changed);
-    form.querySelectorAll('input[type=hidden][name]').forEach(field =>
-      observer.observe(field, { attributes: true, attributeFilter: ['value'] }));
+    const observer = new MutationObserver(records => {
+      if (records.some(({ target }) => target instanceof HTMLInputElement && target.type === 'hidden' && target.name)) changed();
+    });
+    observer.observe(form, { subtree: true, attributes: true, attributeFilter: ['value'] });
     const warn = (event: BeforeUnloadEvent) => {
       if (!submitting && JSON.stringify(snapshot(form)) !== baseline) event.preventDefault();
     };

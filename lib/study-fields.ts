@@ -5,7 +5,7 @@ import { listingMarkup, type ListingFields } from './study-listing.ts';
 import { renderStudyContent } from './study-preview.ts';
 
 const simple = z.string().trim().max(250);
-const url = z.string().trim().max(2048).refine((value) => value === '' || /^\/media\/[a-f0-9-]{36}$/i.test(value) ||
+const url = z.string().trim().max(2048).refine((value) => value === '' || /^\/images\/clients\/[a-z-]+\.webp$/.test(value) || /^\/media\/[a-f0-9-]{36}$/i.test(value) ||
   /^https:\/\/[^\s"'<>]+$/i.test(value));
 const rich = z.string().max(20000).transform((value) => sanitize(value, {
   allowedTags: ['div','p','br','h2','h3','strong','b','i','em','u','s','strike','ul','ol','li','blockquote','a'],

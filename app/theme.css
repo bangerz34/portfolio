@@ -78,3 +78,7 @@ header .theme-choice select{font-size:.8rem;max-width:6rem}
  .portfolio-public main .flex:has(> span.rounded-full){flex-wrap:wrap}
 }
 .portfolio-public main .flex:has(> span.rounded-full){flex-wrap:wrap}
+.portfolio-project-card {align-self:start;min-width:0}
+.client-logo-frame {height:8.5rem;display:grid;place-items:center;padding:.5rem;border-radius:.75rem;background:rgb(var(--section))}
+.client-logo-frame img,.portfolio-project-card .showcase img {height:100%;width:100%;object-fit:contain}
+.client-logo-frame img {max-height:7.5rem}

@@ -1,3 +1,4 @@
+import { clientCard } from '@/lib/client-logos';
 import { createHash } from 'node:crypto';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -8,7 +9,7 @@ import { changeInquiry, changeMediaVisibility, deleteStudy, savePage, saveSettin
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Portfolio CMS', robots: { index: false, follow: false } };
 
-import { MarkupEditor } from './markup-editor';
+import { ExpandableMarkupEditor, MarkupEditor } from './markup-editor';
 import { CaseStudyFields, ResumeField } from './study-editor';
 import { parseStudyBody } from '@/lib/study-fields';
 import { bookingUrl } from '@/lib/content';
@@ -47,9 +48,10 @@ async function historyData(db: Awaited<ReturnType<typeof adminDb>>, keys: string
   return { ready: !drafts.error && !revisions.error, drafts: drafts.data ?? [], revisions: revisions.data ?? [] };
 }
 
-function StudyEditor({ study, history, opened, published }: {
+function StudyEditor({ study: record, history, opened, published }: {
   study?: Study; history: Awaited<ReturnType<typeof historyData>>; opened: boolean; published: Pick<Study, 'id' | 'slug' | 'category'>[];
 }) {
+  const study = record && { ...record, card: clientCard(record.slug, record.card) };
   const entry = `study:${study?.id ?? 'new'}`;
   const draft = history.drafts.find((candidate) => candidate.entry_key === entry);
   const source = draft?.content;
@@ -82,14 +84,12 @@ function StudyEditor({ study, history, opened, published }: {
         otherCategories={published.filter((item) => item.id !== study?.id).flatMap(({ category }) => category.split(' '))}
         validPaths={published.map(({ slug }) => '/work/' + canonicalStudySlug(slug))}
         initial={formFields} currentThumbnail={cardThumbnail(str(source?.card, study?.card ?? ''))} saved={study ? parseStudyBody(study.body).fields : undefined} />
-      {legacy && <details data-study-jump="study-detail-editor" className="rounded-lg border border-outline-variant p-3">
-        <summary className="cursor-pointer">Original case study sections</summary>
-        <MarkupEditor name="body" label="Original case study content" initial={plainMarkup(legacy)} context={{ baseline: plainMarkup(parseStudyBody(originalBody).legacy) }} allowSections />
-      </details>}
-      {study?.card && <details className="rounded-lg border border-outline-variant p-3">
-        <summary className="cursor-pointer">Original Work listing card</summary>
-        <MarkupEditor name="card" label="Listing card content and image" initial={plainMarkup(str(source?.card, study.card))} context={{ baseline: plainMarkup(study.card) }} />
-      </details>}
+      {legacy && <ExpandableMarkupEditor summary="Original case study sections" jump="study-detail-editor"
+        name="body" label="Original case study content" initial={plainMarkup(legacy)}
+        context={{ baseline: plainMarkup(parseStudyBody(originalBody).legacy) }} allowSections />}
+      {study?.card && <ExpandableMarkupEditor summary="Original Work listing card"
+        name="card" label="Listing card content and image" initial={plainMarkup(str(source?.card, study.card))}
+        context={{ baseline: plainMarkup(study.card) }} />}
       <label className="admin-label">Status<select className="field" name="status" defaultValue={str(source?.status, study?.status ?? 'draft')}>
         <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
       </select></label>
@@ -130,7 +130,7 @@ async function SiteEditor({ db, pageKey }: { db: Awaited<ReturnType<typeof admin
   const list = projectCards(active === 'home' ? readResult(cards.data, cards.error).slice(0, 4) : readResult(cards.data, cards.error));
   const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const slots = {
-    'case-studies': `<div class="grid ${active === 'home' ? 'items-start ' : ''}gap-space-lg md:grid-cols-12">${list}</div>`,
+    'case-studies': `<div class="grid items-start gap-space-lg md:grid-cols-12">${list}</div>`,
     booking: `<div class="flex flex-wrap gap-3">${cal ? `<a class="btn" href="${escape(cal)}">See availability on Cal.com</a>` : ''}
       <a class="btn" href="${whatsappUrl}">Chat on WhatsApp</a></div>`,
     inquiry: '<div class="grid gap-3"><p>Full name · Email</p><p>Inquiry type · Message</p><span class="btn">Send inquiry</span></div>',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { MediaField } from './media-field';
 import { Preview, useBrowser } from './preview';
 import { blockTemplates, editCards, editableCardGroups, editableSections, moveSections, sectionOptions, type BlockName, type CardCommand, type SectionCommand } from './sections';
@@ -118,7 +118,7 @@ export function MarkupEditor({ name, initial, label, context, allowSections = fa
   const [showFields, setShowFields] = useState(false);
   const id = useId();
   const ready = useBrowser();
-  const parsed = ready ? inspect(markup, changes) : null;
+  const parsed = useMemo(() => ready ? inspect(markup, changes) : null, [ready, markup, changes]);
   const matches = parsed?.entries.filter((entry) => (group === 'all' || entry.group === Number(group)) &&
     `${entry.label} ${entry.value}`.toLowerCase().includes(query.toLowerCase())) ?? [];
   const selectedEntry = parsed?.entries.find((entry) => entry.key === selected);
@@ -277,4 +277,15 @@ export function MarkupEditor({ name, initial, label, context, allowSections = fa
       </div>
     </div>
   </fieldset>;
+}
+
+export function ExpandableMarkupEditor({ summary, jump, ...props }: Parameters<typeof MarkupEditor>[0] & {
+  summary: string; jump?: string;
+}) {
+  const [activated, setActivated] = useState(false);
+  return <details data-study-jump={jump} className="rounded-lg border border-outline-variant p-3"
+    onToggle={event => { if (event.currentTarget.open) setActivated(true); }}>
+    <summary className="cursor-pointer">{summary}</summary>
+    {activated ? <MarkupEditor {...props} /> : <input type="hidden" name={props.name} value={props.initial} />}
+  </details>;
 }

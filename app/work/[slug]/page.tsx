@@ -7,6 +7,7 @@ import { studySections } from '@/lib/study-sections';
 import { canonicalStudySlug } from '@/lib/study-urls';
 import { launchStudyBody } from '@/lib/launch-studies';
 import { plainMarkup } from '@/lib/plain-markup';
+import { clientCard } from '@/lib/client-logos';
 import { cardThumbnail, parseStudyBody } from '@/lib/study-fields';
 import { readListing } from '@/lib/study-listing';
 import { visualStudySections } from '@/lib/study-layout';
@@ -34,7 +35,7 @@ export default async function Detail({ params }: Props) {
     const match = context.match(/Daily volume: NPR ([\d,]+)\s*(?:->|→)\s*NPR ([\d,]+)\/day/i);
     return match ? [Number(match[1].replaceAll(',', '')), Number(match[2].replaceAll(',', ''))] : [];
   });
-  const thumbnail = parseStudyBody(study.body).fields.image ? '' : cardThumbnail(study.card);
+  const thumbnail = parseStudyBody(study.body).fields.image ? '' : cardThumbnail(clientCard(study.slug, study.card));
   const hasOutline = sections.length > 1;
   return <PublicPage reading motionKey={slug}>{({ studies }) => {
     const index = studies.findIndex((item) => item.slug === study.slug);
@@ -59,7 +60,7 @@ export default async function Detail({ params }: Props) {
               <h1>{study.title}</h1>
               <p>{study.description}</p>
             </div>
-            {thumbnail && /^https:\/\/[^\s]+$|^\/media\/[a-f0-9-]+$/i.test(thumbnail) && <div className="visual-study-cover">
+            {thumbnail && (thumbnail.startsWith('/images/clients/') || /^https:\/\/[^\s]+$|^\/media\/[a-f0-9-]+$/i.test(thumbnail)) && <div className="visual-study-cover">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={thumbnail} alt={study.title} />
               <button type="button" className="case-photo-button" data-case-photo={thumbnail}

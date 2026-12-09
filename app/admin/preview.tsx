@@ -1,6 +1,6 @@
 'use client';
 
-import { useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sanitizePortfolioHtml } from '@/lib/portfolio-html';
 
 const subscribe = () => () => {};
@@ -15,7 +15,12 @@ export function Preview({ html, onSelect, selected, published, showingPublished 
   html: string; onSelect?: (key: string) => void; selected?: string; published?: string; showingPublished?: boolean;
 }) {
   const ready = useBrowser();
-  const deferred = useDeferredValue(html);
+  const [settled, setSettled] = useState(html);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(html), 220);
+    return () => window.clearTimeout(timer);
+  }, [html]);
+  const safeHtml = useMemo(() => sanitizePortfolioHtml(settled), [settled]);
   const frame = useRef<HTMLIFrameElement>(null);
   const scroll = useRef(0);
   const viewport = useRef<HTMLDivElement>(null);
@@ -46,7 +51,7 @@ export function Preview({ html, onSelect, selected, published, showingPublished 
       }
       [data-editor-active], [data-editor-active] * { color: #302100 !important; }
     </style></head>
-    <body class="bg-surface font-body-md text-body-md text-on-surface antialiased">${sanitizePortfolioHtml(deferred)}</body></html>` : '';
+    <body class="bg-surface font-body-md text-body-md text-on-surface antialiased">${safeHtml}</body></html>` : '';
 
   function connect() {
     const doc = frame.current?.contentDocument;

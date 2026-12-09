@@ -17,7 +17,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ c
     const filtered = studies.filter((study) => filter === 'all' || study.category.split(' ').includes(filter));
     return <Fragment html={workPageMarkup(pages.work.body)} filter={filter} slots={{
       'case-studies': <div aria-live="polite">
-        <div key={filter} className="work-results grid gap-space-lg md:grid-cols-12">
+        <div key={filter} className="work-results grid items-start gap-space-lg md:grid-cols-12">
           {!filtered.length && filter !== 'all' ? <div className="panel md:col-span-12">
             <p>No case studies are published in this view.</p>
             <Link className="mt-3 inline-block font-semibold text-primary" href="/work" scroll={false}>View all work →</Link>

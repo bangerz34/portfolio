@@ -30,6 +30,7 @@ export function listingMarkup(source: string, fields: ListingFields) {
   const existing = load(source, {}, false);
   const cover = existing('.showcase').first();
   const root = $('article');
+  if (existing('.client-thumbnail-configured').length) root.addClass('client-thumbnail-configured');
   if (cover.length) root.append(existing.html(cover));
   else {
     const asset = existing('img,div[style*="background-image"]').first();

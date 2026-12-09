@@ -52,7 +52,7 @@ export function MediaField({ label, value, onChange, pdf = false, crop }: {
     <p className="text-sm font-semibold">{label}</p>
     {preview && (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={value} alt="" className={crop ? "aspect-video w-full rounded object-cover" : "max-h-40 w-full rounded object-contain"} style={crop ? { objectPosition: crop } : undefined} />
+      <img src={value} alt="" className={crop ? "aspect-video w-full rounded object-contain" : "max-h-40 w-full rounded object-contain"} style={crop ? { objectPosition: crop } : undefined} />
     )}
     <div className="flex flex-wrap items-center gap-3">
       <label htmlFor={id} className="cursor-pointer rounded border border-outline-variant px-3 py-1 text-sm">

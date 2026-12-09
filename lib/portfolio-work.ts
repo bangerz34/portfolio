@@ -1,3 +1,4 @@
+import { clientCard } from './client-logos.ts';
 import { load } from 'cheerio';
 import { canonicalStudySlug } from './study-urls.ts';
 import type { Study } from './content';
@@ -37,7 +38,7 @@ export function projectCards(studies: Pick<Study, 'slug' | 'title' | 'descriptio
   return studies.map((study) => {
     const path = `/work/${canonicalStudySlug(study.slug)}`;
     if (study.card) {
-      const $ = load(study.card, {}, false);
+      const $ = load(clientCard(study.slug, study.card), {}, false);
       const card = $.root().children().first();
       card.addClass('case-study-card portfolio-project-card');
       $('.showcase, [data-alt][style*="background-image"]').first().addClass('portfolio-project-image');

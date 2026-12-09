@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { studyCard, type StudyFields } from '@/lib/study-fields';
 import { readListing } from '@/lib/study-listing';
 import { projectCards } from '@/lib/portfolio-work';
@@ -54,18 +54,22 @@ export function CaseStudyFields({ initial, saved, currentThumbnail, card, detail
         card: get('card'), detail: get('body'),
       });
     };
-    const observer = new MutationObserver(sync);
-    for (const name of ['body', 'card']) {
-      const content = form.elements.namedItem(name);
-      if (content instanceof HTMLInputElement) observer.observe(content, { attributes: true, attributeFilter: ['value'] });
-    }
+    const observer = new MutationObserver(records => {
+      if (records.some(({ target }) => target instanceof HTMLInputElement && ['body','card'].includes(target.name))) sync();
+    });
+    observer.observe(form, { subtree: true, attributes: true, attributeFilter: ['value'] });
+    const onInput = (event: Event) => {
+      const field = event.target;
+      if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) &&
+          ['title','description','category','status','slug'].includes(field.name)) sync();
+    };
     sync();
-    form.addEventListener('input', sync);
-    form.addEventListener('change', sync);
+    form.addEventListener('input', onInput);
+    form.addEventListener('change', onInput);
     return () => {
       observer.disconnect();
-      form.removeEventListener('input', sync);
-      form.removeEventListener('change', sync);
+      form.removeEventListener('input', onInput);
+      form.removeEventListener('change', onInput);
     };
   }, []);
   const [showSaved, setShowSaved] = useState(false);
@@ -86,10 +90,13 @@ export function CaseStudyFields({ initial, saved, currentThumbnail, card, detail
     section?.scrollIntoView({ block: 'center' });
     section?.querySelector<HTMLElement>('input:not([type=hidden]),select,textarea,summary')?.focus({ preventScroll: true });
   }
-  const listing = data.listing ?? readListing(card);
-  const cardEntry = { ...entry, slug: entry.slug || 'preview', title: entry.title || 'Case study title' };
-  const cardHtml = projectCards([{ ...cardEntry, card: studyCard(entry.card || card, cardEntry,
-    data.thumbnail, data.thumbnailPosition, data.listing ?? (card ? undefined : listing)) }]);
+  const originalListing = useMemo(() => readListing(card), [card]);
+  const listing = data.listing ?? originalListing;
+  const cardHtml = useMemo(() => {
+    const cardEntry = { slug: entry.slug || 'preview', title: entry.title || 'Case study title', description: entry.description };
+    return projectCards([{ ...cardEntry, card: studyCard(entry.card || card, cardEntry, data.thumbnail,
+      data.thumbnailPosition, data.listing ?? (card ? undefined : originalListing)) }]);
+  }, [card, entry.card, entry.title, entry.description, entry.slug, data.thumbnail, data.thumbnailPosition, data.listing, originalListing]);
   const preview = previewTab === 'card'
     ? '<div class="mx-auto grid max-w-[1240px] gap-space-lg px-margin-mobile py-6 md:grid-cols-12 md:px-margin">' + cardHtml + '</div>'
     : (showSaved ? detail : entry.detail) + renderStudyContent(showSaved && saved ? saved : data);
